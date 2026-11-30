@@ -28,6 +28,7 @@ use function sprintf;
 #[CoversMethod(InvalidArgumentException::class, 'forEmptySeparator')]
 #[CoversMethod(InvalidArgumentException::class, 'forEmptyTable')]
 #[CoversMethod(InvalidArgumentException::class, 'forForeignTable')]
+#[CoversMethod(InvalidArgumentException::class, 'forIdentifierNotAName')]
 #[CoversMethod(InvalidArgumentException::class, 'describeTable')]
 #[CoversMethod(InvalidArgumentException::class, 'forInvalidArgumentType')]
 #[CoversMethod(InvalidArgumentException::class, 'forInvalidFromArray')]
@@ -41,7 +42,7 @@ use function sprintf;
 #[CoversMethod(InvalidArgumentException::class, 'forSelectWithMergeFlag')]
 #[CoversMethod(InvalidArgumentException::class, 'forUnenclosedValuesPlaceholder')]
 #[CoversMethod(InvalidArgumentException::class, 'forUnknownArgumentType')]
-#[CoversMethod(InvalidArgumentException::class, 'forUnquotableIdentifier')]
+#[CoversMethod(InvalidArgumentException::class, 'forUnterminatedIdentifierQuote')]
 #[CoversMethod(InvalidArgumentException::class, 'forUnknownColumnKey')]
 #[CoversMethod(InvalidArgumentException::class, 'forValuesWithMergeFlag')]
 final class InvalidArgumentExceptionTest extends TestCase
@@ -123,6 +124,11 @@ final class InvalidArgumentExceptionTest extends TestCase
                 ['users'],
                 InvalidArgumentException::FOREIGN_TABLE,
             ],
+            'identifier not a name'          => [
+                'forIdentifierNotAName',
+                ['a + b'],
+                InvalidArgumentException::IDENTIFIER_NOT_A_NAME,
+            ],
             'invalid argument type'          => [
                 'forInvalidArgumentType',
                 [],
@@ -188,10 +194,10 @@ final class InvalidArgumentExceptionTest extends TestCase
                 ['email'],
                 InvalidArgumentException::UNKNOWN_COLUMN_KEY,
             ],
-            'unquotable identifier'          => [
-                'forUnquotableIdentifier',
-                ['COUNT(id)'],
-                InvalidArgumentException::UNQUOTABLE_IDENTIFIER,
+            'unterminated identifier quote'  => [
+                'forUnterminatedIdentifierQuote',
+                ['"abc'],
+                InvalidArgumentException::UNTERMINATED_IDENTIFIER_QUOTE,
             ],
             'values with merge flag'         => [
                 'forValuesWithMergeFlag',

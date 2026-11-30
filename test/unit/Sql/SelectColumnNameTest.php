@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PhpDbTest\Sql;
 
-use PhpDb\Sql\Exception\InvalidArgumentException;
+use PhpDb\Sql\Argument\Identifier;
 use PhpDb\Sql\Expression;
 use PhpDb\Sql\Select;
 use PhpDbTest\TestAsset\TrustingSql92Platform;
@@ -15,9 +15,10 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('unit')]
+#[CoversMethod(Select::class, 'selectColumn')]
+#[CoversMethod(Select::class, 'quoteSelectColumn')]
 #[CoversMethod(Select::class, 'processSelect')]
 #[CoversMethod(Select::class, 'processGroup')]
-#[CoversMethod(Select::class, 'resolveColumnValue')]
 final class SelectColumnNameTest extends TestCase
 {
     /**
@@ -35,6 +36,8 @@ final class SelectColumnNameTest extends TestCase
             'arithmetic'                => ['a * b', '"a" * "b"'],
             'arithmetic without spaces' => ['a*b', '"a"*"b"'],
             'expression'                => [new Expression('YEAR(created)'), 'YEAR(created)'],
+            'function call'             => ['YEAR(created)', 'YEAR("created")'],
+            'identifier'                => [Identifier::fromParts('t', 'bar'), '"t"."bar"'],
         ];
     }
 
@@ -55,9 +58,10 @@ final class SelectColumnNameTest extends TestCase
             'space aliased'             => [['a' => 'my col'], '"zac"."my col" AS "a"'],
             'quote character'           => [['a"b'], '"zac"."a""b" AS "a""b"'],
             'quote character aliased'   => [['a' => 'a"b'], '"zac"."a""b" AS "a"'],
-            'arithmetic'                => [['price * qty'], '"zac"."price" * "qty" AS "price * qty"'],
-            'arithmetic without spaces' => [['a*b'], '"zac"."a"*"b" AS "a*b"'],
-            'inline alias'              => [['bar AS baz'], '"zac"."bar" AS "baz" AS "bar AS baz"'],
+            'arithmetic'                => [['price * qty'], '"price" * "qty" AS "price * qty"'],
+            'arithmetic without spaces' => [['a*b'], '"a"*"b" AS "a*b"'],
+            'inline alias'              => [['bar AS baz'], '"zac"."bar" AS "baz"'],
+            'identifier'                => [[Identifier::fromParts('t', 'bar')], '"zac"."t"."bar" AS "t.bar"'],
             'expression'                => [[new Expression('COUNT(*)')], 'COUNT(*) AS Expression1'],
             'expression aliased'        => [['c' => new Expression('COUNT(*)')], 'COUNT(*) AS "c"'],
         ];
@@ -95,7 +99,7 @@ final class SelectColumnNameTest extends TestCase
             'arithmetic'                        => [
                 ['price * qty'],
                 true,
-                'SELECT "foo"."price" * "qty" AS "price * qty" FROM "foo"',
+                'SELECT "price" * "qty" AS "price * qty" FROM "foo"',
             ],
             'arithmetic without prefix'         => [
                 ['price * qty'],
@@ -114,7 +118,18 @@ final class SelectColumnNameTest extends TestCase
                 'SELECT "t"."price" * "t"."qty" AS "t.price * t.qty" FROM "foo"',
             ],
             'inline alias'                      => [['bar AS baz'], true, 'SELECT "foo"."bar" AS "baz" FROM "foo"'],
-            'inline alias lower case'           => [['bar as baz'], true, 'SELECT "foo"."bar" as "baz" FROM "foo"'],
+            'inline alias lower case'           => [['bar as baz'], true, 'SELECT "foo"."bar" AS "baz" FROM "foo"'],
+            'identifier'                        => [
+                [Identifier::fromParts('t', 'bar')],
+                false,
+                'SELECT "t"."bar" AS "t.bar" FROM "foo"',
+            ],
+            'identifier aliased'                => [
+                ['b' => Identifier::fromParts('bar')],
+                true,
+                'SELECT "foo"."bar" AS "b" FROM "foo"',
+            ],
+            'function call'                     => [['COUNT(id)'], false, 'SELECT COUNT("id") AS "COUNT(id)" FROM "foo"'],
             'inline alias without prefix'       => [['t.bar AS baz'], false, 'SELECT "t"."bar" AS "baz" FROM "foo"'],
             'expression'                        => [
                 [new Expression('COUNT(id)')],
@@ -129,32 +144,12 @@ final class SelectColumnNameTest extends TestCase
         ];
     }
 
-    /** @return array<string, array{callable(Select): Select, string}> */
-    public static function unquotableColumnProvider(): array
-    {
-        return [
-            'select function call'          => [
-                static fn(Select $select): Select => $select->columns(['COUNT(id)']),
-                'COUNT(id)',
-            ],
-            'select arithmetic with hyphen' => [
-                static fn(Select $select): Select => $select->columns(['x-y * 2']),
-                'x-y * 2',
-            ],
-            'group function call'           => [
-                static fn(Select $select): Select => $select->group('YEAR(created)'),
-                'YEAR(created)',
-            ],
-            'join function call'            => [
-                static fn(Select $select): Select => $select->join('zac', 'm = n', ['COUNT(id)']),
-                'COUNT(id)',
-            ],
-        ];
-    }
-
     #[Test]
     #[DataProvider('groupColumnProvider')]
-    public function quotesGroupColumnStringsAsIdentifierChains(string|Expression $column, string $expected): void
+    public function quotesGroupColumnStringsAsIdentifierChains(
+        string|Identifier|Expression $column,
+        string $expected,
+    ): void
     {
         $select = (new Select('foo'))->group($column);
 
@@ -192,17 +187,5 @@ final class SelectColumnNameTest extends TestCase
         $select = (new Select('foo'))->columns($columns, $prefixColumnsWithTable);
 
         self::assertSame($expected, $select->getSqlString(new TrustingSql92Platform()));
-    }
-
-    /** @param callable(Select): Select $build */
-    #[Test]
-    #[DataProvider('unquotableColumnProvider')]
-    public function rejectsColumnStringsHoldingExpressionSyntax(callable $build, string $column): void
-    {
-        $select = $build(new Select('foo'));
-
-        $this->expectExceptionObject(InvalidArgumentException::forUnquotableIdentifier($column));
-
-        $select->getSqlString(new TrustingSql92Platform());
     }
 }

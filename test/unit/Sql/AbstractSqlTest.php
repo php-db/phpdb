@@ -829,7 +829,7 @@ final class AbstractSqlTest extends TestCase
     public function resolveColumnValueWithNamedParameterPrefix(): void
     {
         $select = new Select('users');
-        $select->columns(['id']);
+        $select->columns(['id', 'total' => new Expression('? + 1', [5])]);
         $select->where(new Predicate\In('status', [1, 2]));
 
         $mockDriver = $this->getMockBuilder(DriverInterface::class)->getMock();
@@ -849,7 +849,7 @@ final class AbstractSqlTest extends TestCase
 
         $select->prepareStatement($adapter, $mockStatement);
 
-        static::assertGreaterThanOrEqual(2, $parameterContainer->count());
+        static::assertSame(5, $parameterContainer->offsetGet('total1'));
     }
 
     /**

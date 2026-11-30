@@ -89,7 +89,22 @@ abstract class AbstractPlatform implements PlatformInterface
     #[Override]
     public function quoteIdentifierChain(array|string $identifierChain): string
     {
-        return '"' . implode('"."', (array) str_replace('"', replace: '\\"', subject: $identifierChain)) . '"';
+        $separator = $this->getIdentifierSeparator();
+        if (! $this->quoteIdentifiers) {
+            return implode($separator, (array) $identifierChain);
+        }
+
+        [$open, $close] = $this->quoteIdentifier;
+
+        return (
+            $open
+                . implode($close . $separator . $open, str_replace(
+                    $open,
+                    $this->quoteIdentifierTo,
+                    (array) $identifierChain,
+                ))
+                . $close
+        );
     }
 
     /**

@@ -16,6 +16,7 @@ final class TestPlatform extends AbstractPlatform
     public function __construct(
         protected ?DriverInterface $driver = null,
         protected array $quoteIdentifier = ['"', '"'],
+        protected bool $quoteIdentifiers = true,
     ) {}
 
     #[Override]

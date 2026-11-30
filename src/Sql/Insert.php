@@ -8,6 +8,7 @@ use PhpDb\Adapter\Driver\DriverInterface;
 use PhpDb\Adapter\Driver\PdoDriverInterface;
 use PhpDb\Adapter\ParameterContainer;
 use PhpDb\Adapter\Platform\PlatformInterface;
+use PhpDb\Sql\Argument\Identifier;
 
 use function array_combine;
 use function array_flip;
@@ -179,7 +180,7 @@ class Insert extends AbstractPreparableSql
         $parameterNames = $this->resolveParameterNames(array_map(strval(...), array_keys($this->columns)));
 
         foreach ($this->columns as $column => $value) {
-            $columns[] = $platform->quoteIdentifier((string) $column);
+            $columns[] = (new Identifier((string) $column))->quote($platform);
             if (is_scalar($value) && $parameterContainer && $driver instanceof DriverInterface) {
                 // use incremental value instead of column name for PDO
                 // @see https://github.com/zendframework/zend-db/issues/35
@@ -224,7 +225,7 @@ class Insert extends AbstractPreparableSql
         $selectSql = $this->processSubSelect($this->select, $platform, $driver, $parameterContainer);
 
         $columns = implode(', ', array_map(
-            static fn(int|string $column): string => $platform->quoteIdentifier((string) $column),
+            static fn(int|string $column): string => (new Identifier((string) $column))->quote($platform),
             array_keys($this->columns),
         ));
 

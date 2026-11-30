@@ -7,6 +7,7 @@ namespace PhpDb\Sql;
 use Countable;
 use Iterator;
 use Override;
+use PhpDb\Sql\Argument\Identifier;
 use ReturnTypeWillChange;
 
 use function array_key_exists;
@@ -33,7 +34,7 @@ use function key;
  * @psalm-type JoinSpecification = array{
  *     name: JoinName,
  *     on: string|Predicate\PredicateInterface,
- *     columns: array<array-key, string|ExpressionInterface>,
+ *     columns: array<array-key, string|Identifier|ExpressionInterface>,
  *     type: string,
  * }
  * @implements Iterator<int, JoinSpecification>
@@ -100,7 +101,7 @@ class Join implements Iterator, Countable
      *     instance
      * @param string|Predicate\PredicateInterface                          $on      A specification
      *     describing the fields to join on.
-     * @param string|array<array-key, string|ExpressionInterface>         $columns A single
+     * @param string|Identifier|array<array-key, string|Identifier|ExpressionInterface> $columns A single
      *     column name, an array of column names, or (a) specification(s) such as SQL_STAR representing
      *     the columns to join.
      * @param string                                                      $type    The JOIN type to use;
@@ -111,7 +112,7 @@ class Join implements Iterator, Countable
     public function join(
         array|string|TableIdentifier $name,
         string|Predicate\PredicateInterface $on,
-        array|string $columns = [Select::SQL_STAR],
+        array|string|Identifier $columns = [Select::SQL_STAR],
         string $type = self::JOIN_INNER,
     ): static {
         if (is_array($name) && (! is_string(key($name)) || count($name) !== 1)) {

@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace PhpDb\Sql;
 
 use Closure;
-use Override;
 use PhpDb\Adapter\Driver\DriverInterface;
 use PhpDb\Adapter\ParameterContainer;
 use PhpDb\Adapter\Platform\PlatformInterface;
+use PhpDb\Sql\Argument\Identifier;
 use PhpDb\Sql\Predicate\PredicateInterface;
 
 use function array_key_exists;
 use function array_key_first;
 use function array_keys;
 use function count;
-use function explode;
 use function is_array;
 use function is_int;
-use function is_scalar;
 use function is_string;
 use function key;
 use function method_exists;
@@ -43,7 +41,8 @@ use function trim;
  * @psalm-import-type PredicateValue from Predicate\PredicateSet
  * @psalm-import-type JoinName from Join
  * @psalm-type TableReference = string|TableIdentifier|array<string, string|TableIdentifier|Select>
- * @psalm-type ColumnList = array<array-key, string|ExpressionInterface>
+ * @psalm-type ColumnList = array<array-key, string|Identifier|ExpressionInterface|Select>
+ * @psalm-type OrderList = array<array-key, string|ExpressionInterface>
  * @psalm-type Combination = array{select: Select, type: string, modifier: string}
  */
 class Select extends AbstractPreparableSql
@@ -163,10 +162,10 @@ class Select extends AbstractPreparableSql
 
     protected ?Where $where = null;
 
-    /** @var ColumnList */
+    /** @var OrderList */
     protected array $order = [];
 
-    /** @var list<string|ExpressionInterface>|null */
+    /** @var list<string|Identifier|ExpressionInterface>|null */
     protected ?array $group = null;
 
     protected ?Having $having = null;
@@ -279,7 +278,7 @@ class Select extends AbstractPreparableSql
     }
 
     /**
-     * @param string|ExpressionInterface|list<string|ExpressionInterface> $group
+     * @param string|Identifier|ExpressionInterface|list<string|Identifier|ExpressionInterface> $group
      */
     public function group(mixed $group): static
     {
@@ -329,14 +328,14 @@ class Select extends AbstractPreparableSql
      * Create join clause
      *
      * @param JoinName                                            $name
-     * @param string|array<array-key, string|ExpressionInterface> $columns
+     * @param string|Identifier|array<array-key, string|Identifier|ExpressionInterface> $columns
      * @param string                                              $type one of the JOIN_* constants
      * @throws Exception\InvalidArgumentException
      */
     public function join(
         array|string|TableIdentifier $name,
         PredicateInterface|string $on,
-        array|string $columns = self::SQL_STAR,
+        array|string|Identifier $columns = self::SQL_STAR,
         string $type = self::JOIN_INNER,
     ): static {
         $this->getJoins()->join($name, $on, $columns, $type);
@@ -371,7 +370,7 @@ class Select extends AbstractPreparableSql
     }
 
     /**
-     * @param ExpressionInterface|ColumnList|string $order
+     * @param ExpressionInterface|OrderList|string $order
      */
     public function order(ExpressionInterface|array|string $order): static
     {
@@ -413,18 +412,18 @@ class Select extends AbstractPreparableSql
         }
 
         match ($part) {
-            self::TABLE => $this->table = null,
+            self::TABLE      => $this->table = null,
             self::QUANTIFIER => $this->quantifier = null,
-            self::COLUMNS => $this->columns = [],
-            self::JOINS => $this->joins = null,
-            self::WHERE => $this->where = null,
-            self::GROUP => $this->group = null,
-            self::HAVING => $this->having = null,
-            self::LIMIT => $this->limit = null,
-            self::OFFSET => $this->offset = null,
-            self::ORDER => $this->order = [],
-            self::COMBINE => $this->combine = [],
-            default => null,
+            self::COLUMNS    => $this->columns = [],
+            self::JOINS      => $this->joins = null,
+            self::WHERE      => $this->where = null,
+            self::GROUP      => $this->group = null,
+            self::HAVING     => $this->having = null,
+            self::LIMIT      => $this->limit = null,
+            self::OFFSET     => $this->offset = null,
+            self::ORDER      => $this->order = [],
+            self::COMBINE    => $this->combine = [],
+            default          => null,
         };
 
         return $this;
@@ -506,6 +505,11 @@ class Select extends AbstractPreparableSql
 
         $groups = [];
         foreach ($this->group as $column) {
+            if ($column instanceof Identifier) {
+                $groups[] = $column->quote($platform);
+                continue;
+            }
+
             $groups[] = $this->resolveColumnValue(
                 [
                     'column'       => $column,
@@ -619,15 +623,11 @@ class Select extends AbstractPreparableSql
                 continue;
             }
 
-            if (is_int($k)) {
-                $parts = explode(' ', $v, limit: 2);
-                $k     = $parts[0];
-                $v     = $parts[1] ?? self::ORDER_ASCENDING;
-            }
+            [$name, $direction] = is_int($k) ? $this->splitOrderDirection($v) : [$k, $v];
 
             $orders[] = [
-                IdentifierQuoter::quote($k, $platform),
-                strcasecmp(trim($v), self::ORDER_DESCENDING) === 0
+                (new Identifier($name))->quote($platform),
+                strcasecmp(trim($direction), self::ORDER_DESCENDING) === 0
                     ? self::ORDER_DESCENDING
                     : self::ORDER_ASCENDING,
             ];
@@ -658,66 +658,24 @@ class Select extends AbstractPreparableSql
 
         [$table, $fromTable] = $this->resolveSelectTable($this->table, $platform, $driver, $tableParameters);
         $columns = [];
-        foreach ($this->columns as $columnIndexOrAs => $column) {
-            if (self::SQL_STAR === $column) {
-                $columns[] = ["{$fromTable}*"];
-                continue;
-            }
-
-            $columnName = $this->resolveColumnValue(
-                [
-                    'column'       => $column,
-                    'fromTable'    => $fromTable,
-                    'isIdentifier' => true,
-                ],
-                $platform,
-                $driver,
-                $parameterContainer,
-                is_string($columnIndexOrAs) ? $columnIndexOrAs : 'column',
-            );
-            $columnAs = match (true) {
-                is_string($columnIndexOrAs) => $platform->quoteIdentifier($columnIndexOrAs),
-                stripos($columnName, needle: ' as ') === false => is_string($column)
-                    ? $platform->quoteIdentifier($column)
-                    : 'Expression' . $expr++,
-                default => null,
-            };
-
-            $columns[] = null === $columnAs ? [$columnName] : [$columnName, $columnAs];
+        foreach ($this->columns as $key => $column) {
+            $columns[] = $this->selectColumn($column, $key, $fromTable, $platform, $driver, $parameterContainer, $expr);
         }
 
         foreach ($this->getJoins()->getJoins() as $join) {
-            $joinName = is_array($join['name']) ? array_key_first($join['name']) : $join['name'];
-            $joinName = $this->resolveTable($joinName, $platform, $driver);
+            $joinName  = is_array($join['name']) ? array_key_first($join['name']) : $join['name'];
+            $joinTable = $this->resolveTable($joinName, $platform, $driver) . $platform->getIdentifierSeparator();
 
-            foreach ($join['columns'] as $jKey => $jColumn) {
-                $jColumns   = [];
-                $jFromTable = is_scalar($jColumn)
-                    ? $joinName . $platform->getIdentifierSeparator()
-                    : '';
-                $jColumns[] = $this->resolveColumnValue(
-                    [
-                        'column'       => $jColumn,
-                        'fromTable'    => $jFromTable,
-                        'isIdentifier' => true,
-                    ],
+            foreach ($join['columns'] as $key => $column) {
+                $columns[] = $this->selectColumn(
+                    $column,
+                    $key,
+                    $joinTable,
                     $platform,
                     $driver,
                     $parameterContainer,
-                    is_string($jKey) ? $jKey : 'column',
+                    $expr,
                 );
-                $jColumnAs = match (true) {
-                    is_string($jKey) => $platform->quoteIdentifier($jKey),
-                    self::SQL_STAR === $jColumn => null,
-                    is_string($jColumn) => $platform->quoteIdentifier($jColumn),
-                    default             => 'Expression' . $expr++,
-                };
-
-                if (null !== $jColumnAs) {
-                    $jColumns[] = $jColumnAs;
-                }
-
-                $columns[] = $jColumns;
             }
         }
 
@@ -775,27 +733,6 @@ class Select extends AbstractPreparableSql
     }
 
     /**
-     * Quote a select, join or group column string through IdentifierQuoter
-     *
-     * @param ColumnReference|ColumnValue $column
-     * @throws Exception\RuntimeException
-     */
-    #[Override]
-    protected function resolveColumnValue(
-        Select|array|string|int|float|bool|ExpressionInterface|null $column,
-        PlatformInterface $platform,
-        ?DriverInterface $driver = null,
-        ?ParameterContainer $parameterContainer = null,
-        ?string $namedParameterPrefix = null,
-    ): string {
-        if (is_array($column) && ($column['isIdentifier'] ?? false) && is_string($column['column'])) {
-            return ($column['fromTable'] ?? '') . IdentifierQuoter::quoteColumn($column['column'], $platform);
-        }
-
-        return parent::resolveColumnValue($column, $platform, $driver, $parameterContainer, $namedParameterPrefix);
-    }
-
-    /**
      * Copy each parameter with its type and maximum length, keeping their order
      */
     private function copyParameters(ParameterContainer $source, ParameterContainer $target): void
@@ -830,6 +767,85 @@ class Select extends AbstractPreparableSql
         return $this->prefixColumnsWithTable && null !== $fromTable && '' !== $fromTable
             ? $fromTable . $platform->getIdentifierSeparator()
             : '';
+    }
+
+    /**
+     * Render one selected or joined column with its alias, if it has one
+     *
+     * @param-out int $expr
+     * @return array{0: string, 1?: string}
+     * @throws Exception\RuntimeException
+     * @throws Exception\InvalidArgumentException
+     *
+     * @mago-expect lint:excessive-parameter-list
+     */
+    private function selectColumn(
+        string|Identifier|ExpressionInterface|Select $column,
+        int|string $key,
+        string $fromTable,
+        PlatformInterface $platform,
+        ?DriverInterface $driver,
+        ?ParameterContainer $parameterContainer,
+        int &$expr,
+    ): array {
+        if (self::SQL_STAR === $column) {
+            return ["{$fromTable}*"];
+        }
+
+        if (is_string($column) || $column instanceof Identifier) {
+            return $this->quoteSelectColumn($column, $key, $fromTable, $platform);
+        }
+
+        $sql = $this->resolveColumnValue(
+            ['column' => $column, 'isIdentifier' => true],
+            $platform,
+            $driver,
+            $parameterContainer,
+            is_string($key) ? $key : 'column',
+        );
+
+        return match (true) {
+            is_string($key)                      => [$sql, $platform->quoteIdentifier($key)],
+            false !== stripos($sql, needle: ' as ') => [$sql],
+            default                              => [$sql, 'Expression' . $expr++],
+        };
+    }
+
+    /**
+     * Quote a column given as a string or an Identifier, with its alias
+     *
+     * A single inline `AS` in a string column names the alias, unless the column is keyed by one. Only a
+     * column that is one qualified name is prefixed with its table; any other column is SQL that names
+     * its own tables. An unaliased column is aliased by the text it was given as.
+     *
+     * @return array{0: string, 1?: string}
+     * @throws Exception\InvalidArgumentException When the column or its alias is empty, has an empty
+     *     qualifier part, or opens a quote it never closes.
+     */
+    private function quoteSelectColumn(
+        string|Identifier $column,
+        int|string $key,
+        string $fromTable,
+        PlatformInterface $platform,
+    ): array {
+        $inlineAlias = null;
+        if (is_string($column)) {
+            $parts = false === stripos($column, needle: ' as ') ? false : preg_split('/\s+as\s+/i', $column);
+            if (false !== $parts && 2 === count($parts)) {
+                $inlineAlias = $parts[1] ?? null;
+                $column      = $parts[0] ?? $column;
+            }
+
+            $column = new Identifier($column);
+        }
+
+        $sql = ($column->isChain() ? $fromTable : '') . $column->quote($platform);
+
+        return match (true) {
+            is_string($key)       => [$sql, $platform->quoteIdentifier($key)],
+            null !== $inlineAlias => [$sql, (new Identifier($inlineAlias))->quote($platform)],
+            default               => [$sql, $platform->quoteIdentifier($column->getValue())],
+        };
     }
 
     /** @throws Exception\RuntimeException */
@@ -874,6 +890,20 @@ class Select extends AbstractPreparableSql
             ),
             $this->prefixFromTable($fromTable, $platform),
         ];
+    }
+
+    /**
+     * Split a trailing ASC or DESC from an order string, leaving the rest as the name
+     *
+     * @return array{string, string}
+     */
+    private function splitOrderDirection(string $order): array
+    {
+        $match = [];
+
+        return 1 === preg_match('/^(.*?)\s+(asc|desc)\s*\z/is', $order, $match)
+            ? [$match[1] ?? $order, $match[2] ?? self::ORDER_ASCENDING]
+            : [$order, self::ORDER_ASCENDING];
     }
 
     /**

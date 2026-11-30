@@ -38,6 +38,8 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
         'This Sql object is intended to work with only the table "%s"'
             . ' provided at construction time.';
 
+    final public const string IDENTIFIER_NOT_A_NAME = 'Identifier "%s" is a fragment of SQL, not a single qualified name';
+
     final public const string INVALID_ARGUMENT_TYPE = 'Invalid Argument type';
 
     final public const string INVALID_COLUMN_LENGTH =
@@ -82,9 +84,7 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
 
     final public const string UNKNOWN_COLUMN_KEY = 'The key %s was not found in this objects column list';
 
-    final public const string UNQUOTABLE_IDENTIFIER =
-        'Identifier "%s" holds expression syntax that cannot be quoted as a name;'
-            . ' pass it as an Expression instead';
+    final public const string UNTERMINATED_IDENTIFIER_QUOTE = 'Identifier "%s" has an unterminated quote';
 
     final public const string VALUES_WITH_MERGE_FLAG =
         'An array of values cannot be provided with the merge flag'
@@ -136,6 +136,11 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
     public static function forForeignTable(string|TableIdentifier|array $table): self
     {
         return new self(sprintf(self::FOREIGN_TABLE, self::describeTable($table)));
+    }
+
+    public static function forIdentifierNotAName(string $identifier): self
+    {
+        return new self(sprintf(self::IDENTIFIER_NOT_A_NAME, $identifier));
     }
 
     public static function forInvalidArgumentType(): self
@@ -218,9 +223,9 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
         return new self(sprintf(self::UNKNOWN_COLUMN_KEY, $name));
     }
 
-    public static function forUnquotableIdentifier(string $identifier): self
+    public static function forUnterminatedIdentifierQuote(string $identifier): self
     {
-        return new self(sprintf(self::UNQUOTABLE_IDENTIFIER, $identifier));
+        return new self(sprintf(self::UNTERMINATED_IDENTIFIER_QUOTE, $identifier));
     }
 
     public static function forValuesWithMergeFlag(): self

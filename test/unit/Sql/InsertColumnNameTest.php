@@ -37,7 +37,7 @@ final class InsertColumnNameTest extends TestCase
             ],
             'dotted'                             => [
                 ['film.title' => 1],
-                'INSERT INTO "t" ("film.title") VALUES (:film_title)',
+                'INSERT INTO "t" ("film"."title") VALUES (:film_title)',
                 ['film_title' => 1],
             ],
             'hyphen'                             => [
@@ -57,12 +57,12 @@ final class InsertColumnNameTest extends TestCase
             ],
             'sanitised names collide'            => [
                 ['a.b' => 1, 'a-b' => 2],
-                'INSERT INTO "t" ("a.b", "a-b") VALUES (:a_b, :a_b_1)',
+                'INSERT INTO "t" ("a"."b", "a-b") VALUES (:a_b, :a_b_1)',
                 ['a_b' => 1, 'a_b_1' => 2],
             ],
             'sanitised name precedes plain name' => [
                 ['a.b' => 1, 'a_b' => 2],
-                'INSERT INTO "t" ("a.b", "a_b") VALUES (:a_b_1, :a_b)',
+                'INSERT INTO "t" ("a"."b", "a_b") VALUES (:a_b_1, :a_b)',
                 ['a_b_1' => 1, 'a_b' => 2],
             ],
         ];
@@ -75,7 +75,7 @@ final class InsertColumnNameTest extends TestCase
     {
         return [
             'plain'           => [['title' => 1], 'INSERT INTO "t" ("title") VALUES (\'1\')'],
-            'dotted'          => [['film.title' => 1], 'INSERT INTO "t" ("film.title") VALUES (\'1\')'],
+            'dotted'          => [['film.title' => 1], 'INSERT INTO "t" ("film"."title") VALUES (\'1\')'],
             'hyphen'          => [['x-y' => 1], 'INSERT INTO "t" ("x-y") VALUES (\'1\')'],
             'space'           => [['a b' => 1], 'INSERT INTO "t" ("a b") VALUES (\'1\')'],
             'quote character' => [['c"d' => 1], 'INSERT INTO "t" ("c""d") VALUES (\'1\')'],
@@ -95,7 +95,7 @@ final class InsertColumnNameTest extends TestCase
 
         self::assertSame(
             [
-                'INSERT INTO "t" ("film.title", "x-y", "plain") VALUES (:c_0, :c_1, :c_2)',
+                'INSERT INTO "t" ("film"."title", "x-y", "plain") VALUES (:c_0, :c_1, :c_2)',
                 ['c_0' => 1, 'c_1' => 2, 'c_2' => 3],
             ],
             [$statement->getSql(), $statement->getParameterContainer()?->getNamedArray()],
@@ -132,7 +132,7 @@ final class InsertColumnNameTest extends TestCase
      */
     #[Test]
     #[DataProvider('insertColumnSqlProvider')]
-    public function rendersInsertColumnAsSingleQuotedIdentifier(array $values, string $expected): void
+    public function rendersInsertColumnAsQuotedIdentifier(array $values, string $expected): void
     {
         $insert = (new Insert('t'))->values($values);
 

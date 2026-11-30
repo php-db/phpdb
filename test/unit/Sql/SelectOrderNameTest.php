@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PhpDbTest\Sql;
 
 use PhpDb\Adapter\Platform\PlatformInterface;
-use PhpDb\Sql\Exception\InvalidArgumentException;
 use PhpDb\Sql\Expression;
 use PhpDb\Sql\ExpressionInterface;
 use PhpDb\Sql\Select;
@@ -19,6 +18,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('unit')]
+#[CoversMethod(Select::class, 'splitOrderDirection')]
 #[CoversMethod(Select::class, 'order')]
 #[CoversMethod(Select::class, 'processOrder')]
 final class SelectOrderNameTest extends TestCase
@@ -74,12 +74,12 @@ final class SelectOrderNameTest extends TestCase
     /**
      * @return array<string, array{PlatformInterface, array<int|string, string>|string, string}>
      */
-    public static function unquotableOrderProvider(): array
+    public static function sqlOrderProvider(): array
     {
         return [
-            'arithmetic with hyphen'  => [new TrustingSql92Platform(), 'price*x-y DESC', 'price*x-y'],
-            'function call'           => [new TrustingSql92Platform(), ['COUNT(id)' => 'DESC'], 'COUNT(id)'],
-            'plus on hyphen platform' => [new TrustingHyphenWordPlatform(), 'x+y DESC', 'x+y'],
+            'arithmetic with hyphen'  => [new TrustingSql92Platform(), 'price*x-y DESC', '"price"*"x-y" DESC'],
+            'function call'           => [new TrustingSql92Platform(), ['COUNT(id)' => 'DESC'], 'COUNT("id") DESC'],
+            'plus on hyphen platform' => [new TrustingHyphenWordPlatform(), 'x+y DESC', '`x`+`y` DESC'],
         ];
     }
 
@@ -95,12 +95,12 @@ final class SelectOrderNameTest extends TestCase
             'dotted'                      => ['t.col DESC', '"t"."col" DESC'],
             'comma list'                  => ['a DESC, b', '"a" DESC, "b" ASC'],
             'arithmetic'                  => ['price*qty DESC', '"price"*"qty" DESC'],
-            'string with space'           => ['my col DESC', '"my" ASC'],
+            'string with space'           => ['my col DESC', '"my col" DESC'],
             'array key'                   => [['a' => 'DESC'], '"a" DESC'],
             'array key unknown direction' => [['a' => 'sideways'], '"a" ASC'],
             'spaced arithmetic key'       => [['price * qty' => 'DESC'], '"price" * "qty" DESC'],
             'dotted arithmetic key'       => [['t.price*t.qty' => 'DESC'], '"t"."price"*"t"."qty" DESC'],
-            'trailing space key'          => [['a ' => 'DESC'], '"a"  DESC'],
+            'trailing space key'          => [['a ' => 'DESC'], '"a" DESC'],
             'array list'                  => [['a DESC', 'b'], '"a" DESC, "b" ASC'],
             'expression'                  => [new Expression('RAND()'), 'RAND()'],
             'expression in array'         => [['a', new Expression('RAND()')], '"a" ASC, RAND()'],
@@ -135,17 +135,15 @@ final class SelectOrderNameTest extends TestCase
      * @param array<int|string, string>|string $order
      */
     #[Test]
-    #[DataProvider('unquotableOrderProvider')]
-    public function rejectsOrderNamesHoldingExpressionSyntax(
+    #[DataProvider('sqlOrderProvider')]
+    public function rendersOrderNamesHoldingSqlWithOnlyTheirNamesQuoted(
         PlatformInterface $platform,
         array|string $order,
-        string $name,
+        string $expected,
     ): void {
         $select = (new Select('foo'))->order($order);
 
-        $this->expectExceptionObject(InvalidArgumentException::forUnquotableIdentifier($name));
-
-        $select->getSqlString($platform);
+        self::assertStringEndsWith(" ORDER BY {$expected}", $select->getSqlString($platform));
     }
 
     /**

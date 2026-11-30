@@ -246,7 +246,7 @@ abstract class AbstractSql implements SqlInterface
             null === $namedParameterPrefix || '' === $namedParameterPrefix => $parameterContainer
                 ? 'expr' . $this->processInfo['expressionCount']++ . 'Param'
                 : '',
-            default => $this->processInfo['paramPrefix']
+            default                                                        => $this->processInfo['paramPrefix']
                 . str_replace([' ', "\t", "\n", "\r"], replace: '__', subject: $namedParameterPrefix),
         };
 
@@ -258,7 +258,7 @@ abstract class AbstractSql implements SqlInterface
 
         foreach ($expressionValues as $vIndex => $argument) {
             $values[] = match (true) {
-                $argument instanceof Value => $parameterContainer instanceof ParameterContainer
+                $argument instanceof Value          => $parameterContainer instanceof ParameterContainer
                     && $driver instanceof DriverInterface
                         ? $this->processExpressionParameterName(
                             $argument->getValue(),
@@ -268,9 +268,9 @@ abstract class AbstractSql implements SqlInterface
                             $parameterContainer,
                         )
                         : $platform->quoteValue((string) $argument->getValue()),
-                $argument instanceof Identifier => IdentifierQuoter::quote($argument->getValue(), $platform),
-                $argument instanceof Literal => $argument->getValue(),
-                $argument instanceof Identifiers => $this->processIdentifiersArgument($argument, $platform),
+                $argument instanceof Identifier     => $argument->quote($platform),
+                $argument instanceof Literal        => $argument->getValue(),
+                $argument instanceof Identifiers    => $this->processIdentifiersArgument($argument, $platform),
                 $argument instanceof SelectArgument => $this->processExpressionOrSelect(
                     $argument,
                     $namedParameterPrefix,
@@ -327,7 +327,7 @@ abstract class AbstractSql implements SqlInterface
                 $parameterContainer,
                 "{$namedParameterPrefix}{$vIndex}subpart",
             ),
-            default => throw Exception\InvalidArgumentException::forInvalidArgumentType(),
+            default                               => throw Exception\InvalidArgumentException::forInvalidArgumentType(),
         };
     }
 
@@ -345,15 +345,13 @@ abstract class AbstractSql implements SqlInterface
     }
 
     protected function processIdentifiersArgument(
-        ArgumentInterface $argument,
+        Identifiers $argument,
         PlatformInterface $platform,
     ): string {
-        /** @var list<string> $identifiers */
-        $identifiers          = $argument->getValue();
         $processedIdentifiers = [];
 
-        foreach ($identifiers as $identifier) {
-            $processedIdentifiers[] = IdentifierQuoter::quote($identifier, $platform);
+        foreach ($argument->getIdentifiers() as $identifier) {
+            $processedIdentifiers[] = $identifier->quote($platform);
         }
 
         return implode(', ', $processedIdentifiers);
@@ -384,15 +382,15 @@ abstract class AbstractSql implements SqlInterface
             }
 
             $joinName = match (true) {
-                $joinName instanceof Expression => $joinName->getExpression(),
+                $joinName instanceof Expression      => $joinName->getExpression(),
                 $joinName instanceof TableIdentifier => $this->quoteJoinTableIdentifier($joinName, $platform),
-                $joinName instanceof Select => "({$this->processSubSelect(
+                $joinName instanceof Select          => "({$this->processSubSelect(
                     $joinName,
                     $platform,
                     $driver,
                     $parameterContainer,
                 )})",
-                default => $platform->quoteIdentifier($joinName),
+                default                              => (new Identifier($joinName))->quote($platform),
             };
 
             $joinSpecArgArray[$j] = [
@@ -408,10 +406,7 @@ abstract class AbstractSql implements SqlInterface
                     $parameterContainer,
                     'join' . ($j + 1) . 'part',
                 )
-                : $platform->quoteIdentifierInFragment(
-                    $join['on'],
-                    ['=', 'AND', 'OR', '(', ')', 'BETWEEN', '<', '>'],
-                );
+                : (new Identifier($join['on']))->quote($platform);
         }
 
         return [$joinSpecArgArray];
@@ -513,9 +508,13 @@ abstract class AbstractSql implements SqlInterface
             return 'NULL';
         }
 
-        return $isIdentifier
-            ? $fromTable . $platform->quoteIdentifierInFragment((string) $column)
-            : $platform->quoteValue((string) $column);
+        if (! $isIdentifier) {
+            return $platform->quoteValue((string) $column);
+        }
+
+        $identifier = new Identifier((string) $column);
+
+        return ($identifier->isChain() ? $fromTable : '') . $identifier->quote($platform);
     }
 
     /**
@@ -583,13 +582,11 @@ abstract class AbstractSql implements SqlInterface
             return $table;
         }
 
-        $table = $platform->quoteIdentifier($table);
-
         if ($schema) {
-            $table = $platform->quoteIdentifier($schema) . $platform->getIdentifierSeparator() . $table;
+            return $platform->quoteIdentifierChain([$schema, $table]);
         }
 
-        return $table;
+        return (new Identifier($table))->quote($platform);
     }
 
     /**
@@ -620,8 +617,8 @@ abstract class AbstractSql implements SqlInterface
     {
         $count  = count($values);
         $format = $parameterSpecification[$count] ?? throw Exception\RuntimeException::forUnsupportedParameterCountOf(
-                $count,
-            );
+            $count,
+        );
 
         return vsprintf($format, $this->flattenParameterList($values));
     }
@@ -646,10 +643,7 @@ abstract class AbstractSql implements SqlInterface
     {
         [$table, $schema] = $identifier->getTableAndSchema();
 
-        return (
-            ($schema ? $platform->quoteIdentifier($schema) . $platform->getIdentifierSeparator() : '')
-                . $platform->quoteIdentifier($table)
-        );
+        return $platform->quoteIdentifierChain($schema ? [$schema, $table] : [$table]);
     }
 
     /**

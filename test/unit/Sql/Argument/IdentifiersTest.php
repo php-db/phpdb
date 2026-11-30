@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpDbTest\Sql\Argument;
 
+use PhpDb\Sql\Argument\Identifier;
 use PhpDb\Sql\Argument\Identifiers;
 use PhpDb\Sql\ArgumentType;
 use PHPUnit\Framework\Attributes\CoversMethod;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversMethod(Identifiers::class, 'getType')]
 #[CoversMethod(Identifiers::class, 'getValue')]
 #[CoversMethod(Identifiers::class, 'getSpecification')]
+#[CoversMethod(Identifiers::class, 'getIdentifiers')]
 final class IdentifiersTest extends TestCase
 {
     /**
@@ -67,5 +69,20 @@ final class IdentifiersTest extends TestCase
         unset($sparse[1]);
 
         static::assertSame(['foo', 'baz'], (new Identifiers($sparse))->getValue());
+    }
+
+    #[Test]
+    public function getIdentifiersWrapsStringsAndKeepsIdentifiersAsGiven(): void
+    {
+        $given       = Identifier::fromParts('t', 'b');
+        $identifiers = (new Identifiers(['a', $given]))->getIdentifiers();
+
+        static::assertSame(['a', $given], [$identifiers[0]?->getValue(), $identifiers[1] ?? null]);
+    }
+
+    #[Test]
+    public function getValueReturnsTheTextOfEachIdentifier(): void
+    {
+        static::assertSame(['a', 't.b'], (new Identifiers(['a', Identifier::fromParts('t', 'b')]))->getValue());
     }
 }

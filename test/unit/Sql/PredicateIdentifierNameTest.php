@@ -96,41 +96,28 @@ final class PredicateIdentifierNameTest extends TestCase
     }
 
     /**
-     * @return array<string, array{PlatformInterface, string, InvalidArgumentException}>
+     * @return array<string, array{string, InvalidArgumentException}>
      */
     public static function rejectedNameProvider(): array
     {
         return [
-            'function call'           => [
-                new TrustingSql92Platform(),
-                'COUNT(id)',
-                InvalidArgumentException::forUnquotableIdentifier('COUNT(id)'),
-            ],
-            'spaced minus'            => [
-                new TrustingSql92Platform(),
-                'a - b',
-                InvalidArgumentException::forUnquotableIdentifier('a - b'),
-            ],
-            'arithmetic with hyphen'  => [
-                new TrustingSql92Platform(),
-                'x-y * 2',
-                InvalidArgumentException::forUnquotableIdentifier('x-y * 2'),
-            ],
-            'plus on hyphen platform' => [
-                new TrustingHyphenWordPlatform(),
-                'a+b',
-                InvalidArgumentException::forUnquotableIdentifier('a+b'),
-            ],
-            'empty'                   => [
-                new TrustingSql92Platform(),
-                '',
-                InvalidArgumentException::forEmptyIdentifierPart(''),
-            ],
-            'empty qualifier part'    => [
-                new TrustingSql92Platform(),
-                'a..b',
-                InvalidArgumentException::forEmptyIdentifierPart('a..b'),
-            ],
+            'empty'                => ['', InvalidArgumentException::forEmptyIdentifierPart('')],
+            'empty qualifier part' => ['a..b', InvalidArgumentException::forEmptyIdentifierPart('a..b')],
+            'unterminated quote'   => ['"a', InvalidArgumentException::forUnterminatedIdentifierQuote('"a')],
+        ];
+    }
+
+    /**
+     * @return array<string, array{PlatformInterface, string, string}>
+     */
+    public static function sqlNameProvider(): array
+    {
+        return [
+            'function call'           => [new TrustingSql92Platform(), 'COUNT(id)', 'COUNT("id")'],
+            'spaced minus'            => [new TrustingSql92Platform(), 'a - b', '"a" - "b"'],
+            'arithmetic with hyphen'  => [new TrustingSql92Platform(), 'x-y * 2', '"x-y" * 2'],
+            'plus on hyphen platform' => [new TrustingHyphenWordPlatform(), 'a+b', '`a`+`b`'],
+            'comma'                   => [new TrustingSql92Platform(), 'a,b', '"a","b"'],
         ];
     }
 
@@ -150,7 +137,6 @@ final class PredicateIdentifierNameTest extends TestCase
             'dotted arithmetic'  => ['t.a * t.b', '"t"."a" * "t"."b"'],
             'inline alias'       => ['x as y', '"x" as "y"'],
             'inline alias upper' => ['x AS y', '"x" AS "y"'],
-            'comma'              => ['a,b', '"a,b"'],
         ];
     }
 
@@ -340,16 +326,23 @@ final class PredicateIdentifierNameTest extends TestCase
 
     #[Test]
     #[DataProvider('rejectedNameProvider')]
-    public function rejectsWhereNamesThatCannotBeQuotedAsWritten(
+    public function rejectsWhereNamesWithNoSensibleRendering(string $name, InvalidArgumentException $expected): void
+    {
+        $this->expectExceptionObject($expected);
+
+        (new Select('foo'))->where->equalTo($name, 1);
+    }
+
+    #[Test]
+    #[DataProvider('sqlNameProvider')]
+    public function rendersWhereNamesHoldingSqlWithOnlyTheirNamesQuoted(
         PlatformInterface $platform,
         string $name,
-        InvalidArgumentException $expected,
+        string $quoted,
     ): void {
         $select = new Select('foo');
         $select->where->equalTo($name, 1);
 
-        $this->expectExceptionObject($expected);
-
-        $select->getSqlString($platform);
+        self::assertStringEndsWith("WHERE {$quoted} = '1'", $select->getSqlString($platform));
     }
 }

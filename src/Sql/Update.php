@@ -10,12 +10,12 @@ use PhpDb\Adapter\Driver\DriverInterface;
 use PhpDb\Adapter\Driver\PdoDriverInterface;
 use PhpDb\Adapter\ParameterContainer;
 use PhpDb\Adapter\Platform\PlatformInterface;
+use PhpDb\Sql\Argument\Identifier;
 use PhpDb\Sql\Predicate\PredicateInterface;
 
 use function array_key_exists;
 use function array_keys;
 use function array_map;
-use function explode;
 use function implode;
 use function is_numeric;
 use function is_scalar;
@@ -285,14 +285,11 @@ class Update extends AbstractPreparableSql
     }
 
     /**
-     * Quote a SET target as an identifier chain, splitting only on the table qualifier dot
+     * Quote a SET target, a qualified name or any other identifier string
      */
     private function quoteSetColumn(string $column, PlatformInterface $platform): string
     {
-        return implode(
-            $platform->getIdentifierSeparator(),
-            array_map($platform->quoteIdentifier(...), explode('.', $column)),
-        );
+        return (new Identifier($column))->quote($platform);
     }
 
     /**

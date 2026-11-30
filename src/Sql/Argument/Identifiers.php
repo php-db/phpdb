@@ -7,9 +7,10 @@ namespace PhpDb\Sql\Argument;
 use Override;
 use PhpDb\Sql\ArgumentInterface;
 use PhpDb\Sql\ArgumentType;
+use PhpDb\Sql\Exception;
 
 use function array_fill;
-use function array_values;
+use function array_map;
 use function count;
 use function implode;
 
@@ -21,15 +22,30 @@ use function implode;
  */
 final readonly class Identifiers implements ArgumentInterface
 {
-    /** @var list<string> */
+    /** @var list<Identifier> */
     private array $identifiers;
 
     /**
-     * @param list<string> $identifiers
+     * @param array<array-key, string|Identifier> $identifiers
+     * @throws Exception\InvalidArgumentException When a string identifier is empty, has an empty
+     *     qualifier part, or opens a quote it never closes.
      */
     public function __construct(array $identifiers)
     {
-        $this->identifiers = array_values($identifiers);
+        $list = [];
+        foreach ($identifiers as $identifier) {
+            $list[] = $identifier instanceof Identifier ? $identifier : new Identifier($identifier);
+        }
+
+        $this->identifiers = $list;
+    }
+
+    /**
+     * @return list<Identifier>
+     */
+    public function getIdentifiers(): array
+    {
+        return $this->identifiers;
     }
 
     #[Override]
@@ -53,6 +69,6 @@ final readonly class Identifiers implements ArgumentInterface
     #[Override]
     public function getValue(): array
     {
-        return $this->identifiers;
+        return array_map(static fn(Identifier $identifier): string => $identifier->getValue(), $this->identifiers);
     }
 }

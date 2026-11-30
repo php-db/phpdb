@@ -127,9 +127,25 @@ final class Sql92Test extends TestCase
     }
 
     #[Test]
-    public function quoteIdentifierChainEscapesDoubleQuotes(): void
+    public function quoteIdentifierChainDoublesEmbeddedQuotes(): void
     {
-        static::assertSame('"a\\"b"."c"', $this->platform->quoteIdentifierChain(['a"b', 'c']));
+        static::assertSame('"a""b"."c"', $this->platform->quoteIdentifierChain(['a"b', 'c']));
+    }
+
+    #[Test]
+    public function quoteIdentifierChainLeavesPartsBareWhenQuotingIsOff(): void
+    {
+        $platform = new TestPlatform(quoteIdentifiers: false);
+
+        static::assertSame('schema.identifier', $platform->quoteIdentifierChain(['schema', 'identifier']));
+    }
+
+    #[Test]
+    public function quoteIdentifierChainUsesThePlatformQuoteCharacters(): void
+    {
+        $platform = new TestPlatform(quoteIdentifier: ['[', ']']);
+
+        static::assertSame('[schema].[identifier]', $platform->quoteIdentifierChain(['schema', 'identifier']));
     }
 
     #[DataProvider('identifiersWithEmbeddedQuotes')]
