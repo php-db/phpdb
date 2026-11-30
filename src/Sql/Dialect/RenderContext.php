@@ -49,9 +49,6 @@ final readonly class RenderContext
 
     /**
      * Whether values are bound as parameters of a prepared statement or quoted into the string.
-     *
-     * @phpstan-assert-if-true !null $this->driver
-     * @phpstan-assert-if-true !null $this->parameterContainer
      */
     public function isPrepared(): bool
     {
