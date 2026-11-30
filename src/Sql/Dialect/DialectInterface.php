@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpDb\Sql\Dialect;
 
 use PhpDb\Sql\SqlInterface;
+use Stringable;
 
 /**
  * What a platform renders differently from standard SQL.
@@ -18,10 +19,14 @@ use PhpDb\Sql\SqlInterface;
 interface DialectInterface
 {
     /**
-     * The renderers for the clauses of this statement that the dialect renders itself, keyed by
-     * clause name, such as Select::LIMIT. Empty where the statement is rendered as standard SQL.
+     * The clauses of this statement that the dialect renders itself, keyed by clause name, such
+     * as Select::LIMIT. Empty where the statement is rendered as standard SQL.
      *
-     * @return array<string, ClauseRendererInterface>
+     * A clause that needs nothing from the render is given as a Stringable, such as a FixedClause,
+     * and used as the finished clause. Any other is given as a renderer. The statement is passed
+     * so the dialect can leave out a clause it would only hand back to standard SQL.
+     *
+     * @return array<string, ClauseRendererInterface|Stringable>
      */
     public function clauseRenderers(SqlInterface $statement): array;
 

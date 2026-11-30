@@ -21,10 +21,10 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('unit')]
 #[CoversMethod(CreateTable::class, 'processColumns')]
-#[CoversMethod(CreateTable::class, 'processColumnDefinition')]
+#[CoversMethod(CreateTable::class, 'processColumnDefinitions')]
 #[CoversMethod(AlterTable::class, 'processAddColumns')]
 #[CoversMethod(AlterTable::class, 'processChangeColumns')]
-#[CoversMethod(AlterTable::class, 'processColumnDefinition')]
+#[CoversMethod(AlterTable::class, 'processColumnDefinitions')]
 final class ColumnDefinitionTest extends TestCase
 {
     #[Test]
@@ -97,6 +97,30 @@ final class ColumnDefinitionTest extends TestCase
             [$platform, false],
             [$received?->platform, $received?->isPrepared()],
         );
+    }
+
+    #[Test]
+    public function theColumnsOfOneClauseShareOneContext(): void
+    {
+        $contexts = [];
+        $platform = new DialectPlatform(new MappedDialect(columnRenderer: new CallbackColumnRenderer(
+            static function (
+                ColumnInterface $column,
+                string $standard,
+                string $clause,
+                RenderContext $context,
+            ) use (&$contexts): string {
+                $contexts[] = $context;
+
+                return $standard;
+            },
+        )));
+
+        (new CreateTable('t'))->addColumn(new Integer('id'))
+            ->addColumn(new Varchar('name', 20))
+            ->getSqlString($platform);
+
+        static::assertSame([$contexts[0] ?? null, $contexts[0] ?? null], $contexts);
     }
 
     private function platformTaggingColumns(): PlatformInterface

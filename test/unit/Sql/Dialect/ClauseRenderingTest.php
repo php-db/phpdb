@@ -10,6 +10,7 @@ use PhpDb\Adapter\Platform\PlatformInterface;
 use PhpDb\Adapter\StatementContainer;
 use PhpDb\Sql\AbstractSql;
 use PhpDb\Sql\Delete;
+use PhpDb\Sql\Dialect\FixedClause;
 use PhpDb\Sql\Dialect\RenderContext;
 use PhpDb\Sql\Expression;
 use PhpDb\Sql\Predicate\In;
@@ -48,6 +49,34 @@ final class ClauseRenderingTest extends TestCase
                 'SELECT "t".* FROM "t"',
             ],
         ];
+    }
+
+    #[Test]
+    public function aFixedClauseIsUsedAsTheFinishedClause(): void
+    {
+        $platform = new DialectPlatform(new MappedDialect([
+            Select::class => [Select::LIMIT => new FixedClause('LIMIT ALL')],
+        ]));
+        $outer = (new Select('t'))->where([new In('a', (new Select('u'))->columns(['id']))]);
+
+        static::assertSame(
+            'SELECT "t".* FROM "t" WHERE "a" IN (SELECT "u"."id" AS "id" FROM "u" LIMIT ALL) LIMIT ALL',
+            $outer->getSqlString($platform),
+        );
+    }
+
+    #[Test]
+    public function anEmptyFixedClauseLeavesTheClauseOut(): void
+    {
+        $platform = new DialectPlatform(new MappedDialect([
+            Select::class => [Select::LIMIT => new FixedClause('')],
+        ]));
+
+        static::assertSame(
+            'SELECT "t".* FROM "t"',
+            (new Select('t'))->limit(5)
+                ->getSqlString($platform),
+        );
     }
 
     #[Test]

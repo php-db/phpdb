@@ -108,8 +108,12 @@ abstract class AbstractSql implements SqlInterface
             $renderer = $renderers[$name] ?? null;
 
             if (null !== $renderer) {
-                $context  ??= $this->createRenderContext($platform, $driver, $parameterContainer);
-                $rendered = $renderer->renderClause($this, $context);
+                $rendered = $renderer instanceof Stringable ? (string) $renderer : null;
+
+                if (! $renderer instanceof Stringable) {
+                    $context  ??= $this->createRenderContext($platform, $driver, $parameterContainer);
+                    $rendered = $renderer->renderClause($this, $context);
+                }
 
                 if (null !== $rendered) {
                     if ('' !== $rendered) {

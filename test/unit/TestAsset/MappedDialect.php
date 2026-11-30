@@ -9,6 +9,7 @@ use PhpDb\Sql\Dialect\ClauseRendererInterface;
 use PhpDb\Sql\Dialect\ColumnRendererInterface;
 use PhpDb\Sql\Dialect\DialectInterface;
 use PhpDb\Sql\SqlInterface;
+use Stringable;
 
 /**
  * A dialect whose clause renderers are listed per statement class.
@@ -16,7 +17,7 @@ use PhpDb\Sql\SqlInterface;
 final readonly class MappedDialect implements DialectInterface
 {
     /**
-     * @param array<class-string<SqlInterface>, array<string, ClauseRendererInterface>> $clauseRenderers
+     * @param array<class-string<SqlInterface>, array<string, ClauseRendererInterface|Stringable>> $clauseRenderers
      */
     public function __construct(
         private array $clauseRenderers = [],

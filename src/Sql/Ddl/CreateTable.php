@@ -162,12 +162,7 @@ class CreateTable extends AbstractSql
             return null;
         }
 
-        $sqls = [];
-        foreach ($this->columns as $column) {
-            $sqls[] = $this->processColumnDefinition($column, self::COLUMNS, $adapterPlatform);
-        }
-
-        return [$sqls];
+        return [$this->processColumnDefinitions($this->columns, self::COLUMNS, $adapterPlatform)];
     }
 
     /**
