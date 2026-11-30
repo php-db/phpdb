@@ -12,6 +12,7 @@ use PhpDb\Sql\TableIdentifier;
 
 use function array_key_exists;
 use function array_map;
+use function array_values;
 use function is_bool;
 use function is_int;
 use function strtoupper;
@@ -33,6 +34,8 @@ use function strtoupper;
  */
 class AlterTable extends AbstractSql
 {
+    use ColumnDefinitionTrait;
+
     final public const string ADD_COLUMNS = 'addColumns';
 
     final public const string ADD_CONSTRAINTS = 'addConstraints';
@@ -219,7 +222,9 @@ class AlterTable extends AbstractSql
      */
     protected function processAddColumns(PlatformInterface $adapterPlatform): array
     {
-        return [$this->processExpressionList($this->addColumns, $adapterPlatform)];
+        return [
+            array_values($this->processColumnDefinitions($this->addColumns, self::ADD_COLUMNS, $adapterPlatform)),
+        ];
     }
 
     /**
@@ -237,12 +242,15 @@ class AlterTable extends AbstractSql
      */
     protected function processChangeColumns(PlatformInterface $adapterPlatform): array
     {
+        $definitions = $this->processColumnDefinitions(
+            $this->changeColumns,
+            self::CHANGE_COLUMNS,
+            $adapterPlatform,
+        );
+
         $sqls = [];
-        foreach ($this->changeColumns as $name => $column) {
-            $sqls[] = [
-                $adapterPlatform->quoteIdentifier($name),
-                $this->processExpression($column, $adapterPlatform),
-            ];
+        foreach ($definitions as $name => $definition) {
+            $sqls[] = [$adapterPlatform->quoteIdentifier($name), $definition];
         }
 
         return [$sqls];

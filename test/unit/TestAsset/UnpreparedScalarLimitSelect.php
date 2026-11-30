@@ -36,11 +36,7 @@ final class UnpreparedScalarLimitSelect extends Select
         if (null !== $this->limitSpecification) {
             $this->specifications[self::LIMIT] = $this->limitSpecification;
         }
-    }
 
-    #[Override]
-    protected function prepareSpecifications(): void
-    {
         if (null === $this->rawLimit && null !== $this->rawOffset) {
             $this->specifications[self::LIMIT] = 'LIMIT 18446744073709551615';
         }

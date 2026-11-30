@@ -305,18 +305,18 @@ foreach ($tables as $tableName) {
 
 ### Current Status
 
-A dialect renders DDL through its own statement class. `Sql` obtains those classes from the
-adapter platform's statement factory, so `$sql->createTable()`, `$sql->alterTable()` and
-`$sql->dropTable()` return the class the driver supplies. Where a driver has nothing to add, the
-standard `PhpDb\Sql\Ddl\*` class is returned, which is what a directly constructed statement
-renders with.
+DDL statements are dialect-neutral. `$sql->createTable()`, `$sql->alterTable()` and
+`$sql->dropTable()` return the standard `PhpDb\Sql\Ddl\*` classes, the same objects a directly
+constructed statement gives you. When one is rendered, the adapter platform's dialect renders
+each column definition, which is where a driver adds the column options its database accepts.
 
 ### What This Means
 
-1. **Platform specialization lives in the driver's statement classes**, which subclass the
-   standard ones and override the render hooks they need
-2. **DDL objects define the structure**; the dialect class decides how that structure is written
-3. **Statements obtained from `$sql` carry the dialect**; a `new CreateTable()` does not
+1. **Platform specialization lives in the driver's dialect**, which renders the column
+   definitions and clauses its database writes differently
+2. **DDL objects define the structure**; the dialect decides how that structure is written
+3. **Any DDL statement gets the dialect when it is rendered**, whether it came from `$sql` or
+   from `new CreateTable()`
 
 ### Platform-Agnostic Approach
 

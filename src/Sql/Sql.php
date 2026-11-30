@@ -6,7 +6,6 @@ namespace PhpDb\Sql;
 
 use PhpDb\Adapter\AdapterInterface;
 use PhpDb\Adapter\Driver\StatementInterface;
-use PhpDb\Sql\Platform\StatementFactoryInterface;
 
 /**
  * @api
@@ -18,16 +17,13 @@ class Sql
     /** @var TableIdentifier|string|array<string, string|TableIdentifier>|null */
     protected TableIdentifier|string|array|null $table;
 
-    protected StatementFactoryInterface $statementFactory;
-
     /** @param TableIdentifier|string|array<string, string|TableIdentifier>|null $table */
     public function __construct(
         AdapterInterface $adapter,
         array|string|TableIdentifier|null $table = null,
     ) {
-        $this->table            = $table;
-        $this->adapter          = $adapter;
-        $this->statementFactory = $adapter->getPlatform()->getStatementFactory();
+        $this->table   = $table;
+        $this->adapter = $adapter;
     }
 
     /**
@@ -35,7 +31,7 @@ class Sql
      */
     public function alterTable(TableIdentifier|string $table = ''): Ddl\AlterTable
     {
-        return $this->statementFactory->alterTable($table);
+        return new Ddl\AlterTable($table);
     }
 
     /**
@@ -53,7 +49,7 @@ class Sql
      */
     public function createTable(TableIdentifier|string $table = ''): Ddl\CreateTable
     {
-        return $this->statementFactory->createTable($table);
+        return new Ddl\CreateTable($table);
     }
 
     public function delete(string|TableIdentifier|null $table = null): Delete
@@ -62,7 +58,7 @@ class Sql
             throw Exception\InvalidArgumentException::forForeignTable($this->table);
         }
 
-        return $this->statementFactory->delete($table ?? $this->table);
+        return new Delete($table ?? $this->table);
     }
 
     /**
@@ -70,17 +66,12 @@ class Sql
      */
     public function dropTable(TableIdentifier|string $table = ''): Ddl\DropTable
     {
-        return $this->statementFactory->dropTable($table);
+        return new Ddl\DropTable($table);
     }
 
     public function getAdapter(): AdapterInterface
     {
         return $this->adapter;
-    }
-
-    public function getStatementFactory(): StatementFactoryInterface
-    {
-        return $this->statementFactory;
     }
 
     /** @return TableIdentifier|string|array<string, string|TableIdentifier>|null */
@@ -100,7 +91,7 @@ class Sql
             throw Exception\InvalidArgumentException::forForeignTable($this->table);
         }
 
-        return $this->statementFactory->insert($table ?? $this->table);
+        return new Insert($table ?? $this->table);
     }
 
     /**
@@ -125,7 +116,7 @@ class Sql
             throw Exception\InvalidArgumentException::forForeignTable($this->table);
         }
 
-        return $this->statementFactory->select($table ?? $this->table);
+        return new Select($table ?? $this->table);
     }
 
     /**
@@ -145,6 +136,6 @@ class Sql
             throw Exception\InvalidArgumentException::forForeignTable($this->table);
         }
 
-        return $this->statementFactory->update($table ?? $this->table);
+        return new Update($table ?? $this->table);
     }
 }

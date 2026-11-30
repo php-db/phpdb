@@ -257,6 +257,16 @@ class Select extends AbstractPreparableSql
         return $this;
     }
 
+    public function getLimit(): string|int|null
+    {
+        return $this->limit;
+    }
+
+    public function getOffset(): string|int|null
+    {
+        return $this->offset;
+    }
+
     /**
      * @return ($key is self::COLUMNS ? ColumnList : mixed)
      */

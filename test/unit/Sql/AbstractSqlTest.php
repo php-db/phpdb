@@ -63,7 +63,6 @@ use function uniqid;
 #[CoversMethod(AbstractSql::class, 'flattenExpressionValues')]
 #[CoversMethod(AbstractSql::class, 'resolveColumnValue')]
 #[CoversMethod(AbstractSql::class, 'resolveTable')]
-#[CoversMethod(AbstractSql::class, 'prepareSpecifications')]
 #[CoversMethod(AbstractSql::class, 'quoteJoinTableIdentifier')]
 #[CoversMethod(AbstractSql::class, 'formatSpecification')]
 #[CoversMethod(AbstractSql::class, 'flattenParameterList')]
