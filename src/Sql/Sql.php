@@ -106,7 +106,11 @@ class Sql
         return $statement;
     }
 
-    public function select(string|TableIdentifier|null $table = null): Select
+    /**
+     * @param TableIdentifier|string|array<string, string|TableIdentifier>|null $table
+     * @throws Exception\InvalidArgumentException
+     */
+    public function select(array|string|TableIdentifier|null $table = null): Select
     {
         if (null !== $this->table && null !== $table) {
             throw Exception\InvalidArgumentException::forForeignTable($this->table);
