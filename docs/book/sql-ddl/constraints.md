@@ -287,8 +287,8 @@ The `Index` class is in the `PhpDb\Sql\Ddl\Index` namespace.
 ```php title="Basic Index Creation"
 use PhpDb\Sql\Ddl\Index\Index;
 
-// Single column index
-$index = new Index('username', 'idx_username');
+// Simple - name is optional
+$index = new Index('username');
 $table->addConstraint($index);
 
 // With explicit name
@@ -299,8 +299,12 @@ $table->addConstraint($index);
 **Generated SQL:**
 
 ```sql
-INDEX "idx_username" ("username")
+INDEX ("username")
+INDEX "idx_user_email"("email")
 ```
+
+Without a name the index renders as a bare `INDEX (...)` clause and the database
+generates the index name. Passing `null` or an empty string has the same effect.
 
 ### Composite Indexes
 
