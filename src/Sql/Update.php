@@ -10,7 +10,6 @@ use PhpDb\Adapter\Driver\DriverInterface;
 use PhpDb\Adapter\Driver\PdoDriverInterface;
 use PhpDb\Adapter\ParameterContainer;
 use PhpDb\Adapter\Platform\PlatformInterface;
-use PhpDb\Sql\Argument\Identifier;
 use PhpDb\Sql\Predicate\PredicateInterface;
 
 use function array_key_exists;
@@ -289,7 +288,7 @@ class Update extends AbstractPreparableSql
      */
     private function quoteSetColumn(string $column, PlatformInterface $platform): string
     {
-        return (new Identifier($column))->quote($platform);
+        return self::quoteName($column, $platform);
     }
 
     /**

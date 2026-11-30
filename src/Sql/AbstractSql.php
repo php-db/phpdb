@@ -21,6 +21,7 @@ use Stringable;
 use function array_key_exists;
 use function array_key_first;
 use function count;
+use function explode;
 use function get_object_vars;
 use function implode;
 use function is_array;
@@ -56,6 +57,9 @@ use function vsprintf;
  */
 abstract class AbstractSql implements SqlInterface
 {
+    /** A qualified name of word characters only, which is quoted without being read */
+    protected const string PLAIN_NAME = '/^\w+(?:\.\w+)*\z/';
+
     protected SqlInterface|PreparableSqlInterface|null $subject = null;
 
     /**
@@ -390,7 +394,7 @@ abstract class AbstractSql implements SqlInterface
                     $driver,
                     $parameterContainer,
                 )})",
-                default                              => (new Identifier($joinName))->quote($platform),
+                default                              => self::quoteName($joinName, $platform),
             };
 
             $joinSpecArgArray[$j] = [
@@ -445,6 +449,19 @@ abstract class AbstractSql implements SqlInterface
         }
 
         return $decorator->buildSqlString($platform, $driver, $parameterContainer);
+    }
+
+    /**
+     * Quote a name given as a string, without reading it when it is a plain qualified name
+     *
+     * @throws Exception\InvalidArgumentException When the name is empty, has an empty qualifier part, or
+     *     opens a quote it never closes.
+     */
+    protected static function quoteName(string $name, PlatformInterface $platform): string
+    {
+        return 1 === preg_match(self::PLAIN_NAME, $name)
+            ? $platform->quoteIdentifierChain(explode('.', $name))
+            : (new Identifier($name))->quote($platform);
     }
 
     /**
@@ -512,7 +529,12 @@ abstract class AbstractSql implements SqlInterface
             return $platform->quoteValue((string) $column);
         }
 
-        $identifier = new Identifier((string) $column);
+        $column = (string) $column;
+        if (1 === preg_match(self::PLAIN_NAME, $column)) {
+            return $fromTable . $platform->quoteIdentifierChain(explode('.', $column));
+        }
+
+        $identifier = new Identifier($column);
 
         return ($identifier->isChain() ? $fromTable : '') . $identifier->quote($platform);
     }
@@ -586,7 +608,7 @@ abstract class AbstractSql implements SqlInterface
             return $platform->quoteIdentifierChain([$schema, $table]);
         }
 
-        return (new Identifier($table))->quote($platform);
+        return self::quoteName($table, $platform);
     }
 
     /**

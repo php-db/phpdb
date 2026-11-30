@@ -15,6 +15,8 @@ use function array_key_exists;
 use function array_key_first;
 use function array_keys;
 use function count;
+use function str_contains;
+use function explode;
 use function is_array;
 use function is_int;
 use function is_string;
@@ -626,7 +628,7 @@ class Select extends AbstractPreparableSql
             [$name, $direction] = is_int($k) ? $this->splitOrderDirection($v) : [$k, $v];
 
             $orders[] = [
-                (new Identifier($name))->quote($platform),
+                self::quoteName($name, $platform),
                 strcasecmp(trim($direction), self::ORDER_DESCENDING) === 0
                     ? self::ORDER_DESCENDING
                     : self::ORDER_ASCENDING,
@@ -828,6 +830,20 @@ class Select extends AbstractPreparableSql
         string $fromTable,
         PlatformInterface $platform,
     ): array {
+        if (is_string($column) && 1 === preg_match(self::PLAIN_NAME, $column)) {
+            $dotted = str_contains($column, '.');
+            $quoted = $platform->quoteIdentifierChain($dotted ? explode('.', $column) : [$column]);
+
+            return [
+                $fromTable . $quoted,
+                match (true) {
+                    is_string($key) => $platform->quoteIdentifier($key),
+                    $dotted         => $platform->quoteIdentifier($column),
+                    default         => $quoted,
+                },
+            ];
+        }
+
         $inlineAlias = null;
         if (is_string($column)) {
             $parts = false === stripos($column, needle: ' as ') ? false : preg_split('/\s+as\s+/i', $column);

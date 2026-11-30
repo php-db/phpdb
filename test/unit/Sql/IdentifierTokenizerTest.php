@@ -82,6 +82,8 @@ final class IdentifierTokenizerTest extends TestCase
             'function of star'   => ['COUNT(*)', 'COUNT(*)'],
             'spaced minus'       => ['a - b', '"a" - "b"'],
             'comparison'         => ['a=b', '"a"="b"'],
+            'qualified comparison' => ['a.id <> b.a_id', '"a"."id" <> "b"."a_id"'],
+            'number comparison' => ['a.id = 1.5', '"a"."id" = 1.5'],
             'number'             => ['x-y * 2', '"x-y" * 2'],
             'decimal'            => ['2.5 * a', '2.5 * "a"'],
             'hyphen product'     => ['price*x-y', '"price"*"x-y"'],

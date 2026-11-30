@@ -35,14 +35,17 @@ final readonly class Identifier implements ArgumentInterface
 {
     private const string PLAIN_CHAIN = '/^\w+(?:\.\w+)*(?:\.\*)?\z/';
 
-    /** The name when it is one qualified name, or null for a fragment of SQL */
-    private ?IdentifierChain $chain;
+    /** @var list<string>|null The parts of a qualified name, without any trailing `*`; null for a fragment */
+    private ?array $parts;
 
-    /** @var list<string|IdentifierChain> The fragment, or empty for a chain */
+    /** Whether the qualified name ends in `.*` */
+    private bool $wildcard;
+
+    /** @var list<string|IdentifierChain> The fragment, or empty for a qualified name */
     private array $tokens;
 
-    /** The text the identifier was created from, or null when built from parts */
-    private ?string $identifier;
+    /** The text the identifier was created from, or its parts joined with dots */
+    private string $identifier;
 
     /**
      * @throws Exception\InvalidArgumentException When the identifier is empty, has an empty qualifier
@@ -51,9 +54,10 @@ final readonly class Identifier implements ArgumentInterface
     public function __construct(string|IdentifierChain $identifier)
     {
         if (! is_string($identifier)) {
-            $this->chain      = $identifier;
             $this->tokens     = [];
-            $this->identifier = null;
+            $this->parts      = $identifier->parts;
+            $this->wildcard   = $identifier->wildcard;
+            $this->identifier = $identifier->name();
 
             return;
         }
@@ -61,14 +65,14 @@ final readonly class Identifier implements ArgumentInterface
         $this->identifier = $identifier;
 
         if (1 === preg_match(self::PLAIN_CHAIN, $identifier)) {
-            $parts    = explode('.', $identifier);
-            $wildcard = str_ends_with($identifier, '*');
-            if ($wildcard) {
+            $this->tokens   = [];
+            $parts          = explode('.', $identifier);
+            $this->wildcard = str_ends_with($identifier, '*');
+            if ($this->wildcard) {
                 array_pop($parts);
             }
 
-            $this->chain  = new IdentifierChain($parts, $wildcard);
-            $this->tokens = [];
+            $this->parts = $parts;
 
             return;
         }
@@ -76,8 +80,17 @@ final readonly class Identifier implements ArgumentInterface
         $tokens = IdentifierTokenizer::tokenize($identifier);
         $first  = $tokens[0] ?? null;
 
-        $this->chain  = 1 === count($tokens) && $first instanceof IdentifierChain ? $first : null;
-        $this->tokens = null === $this->chain ? $tokens : [];
+        if (1 === count($tokens) && $first instanceof IdentifierChain) {
+            $this->tokens   = [];
+            $this->parts    = $first->parts;
+            $this->wildcard = $first->wildcard;
+
+            return;
+        }
+
+        $this->parts    = null;
+        $this->wildcard = false;
+        $this->tokens   = $tokens;
     }
 
     /**
@@ -109,7 +122,7 @@ final readonly class Identifier implements ArgumentInterface
     public function getParts(): array
     {
         return (
-            $this->chain->parts
+            $this->parts
                 ?? throw Exception\InvalidArgumentException::forIdentifierNotAName($this->getValue())
         );
     }
@@ -129,7 +142,7 @@ final readonly class Identifier implements ArgumentInterface
     #[Override]
     public function getValue(): string
     {
-        return $this->identifier ?? (string) $this->chain?->name();
+        return $this->identifier;
     }
 
     /**
@@ -137,13 +150,13 @@ final readonly class Identifier implements ArgumentInterface
      */
     public function isChain(): bool
     {
-        return null !== $this->chain;
+        return null !== $this->parts;
     }
 
     public function quote(PlatformInterface $platform): string
     {
-        if (null !== $this->chain) {
-            return $this->chain->quote($platform);
+        if (null !== $this->parts) {
+            return IdentifierChain::quoteParts($this->parts, $this->wildcard, $platform);
         }
 
         $sql = '';

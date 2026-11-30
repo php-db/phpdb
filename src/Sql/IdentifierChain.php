@@ -72,13 +72,23 @@ final readonly class IdentifierChain
 
     public function quote(PlatformInterface $platform): string
     {
-        if (! $this->wildcard) {
-            return $platform->quoteIdentifierChain($this->parts);
+        return self::quoteParts($this->parts, $this->wildcard, $platform);
+    }
+
+    /**
+     * Quote the parts of a name for the platform, leaving a trailing `*` bare
+     *
+     * @param list<string> $parts Empty only for a bare `*`.
+     */
+    public static function quoteParts(array $parts, bool $wildcard, PlatformInterface $platform): string
+    {
+        if (! $wildcard) {
+            return $platform->quoteIdentifierChain($parts);
         }
 
-        return [] === $this->parts
+        return [] === $parts
             ? '*'
-            : "{$platform->quoteIdentifierChain($this->parts)}{$platform->getIdentifierSeparator()}*";
+            : "{$platform->quoteIdentifierChain($parts)}{$platform->getIdentifierSeparator()}*";
     }
 
     /**

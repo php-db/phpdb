@@ -11,7 +11,9 @@ use PhpDb\Adapter\Exception;
 
 use function addcslashes;
 use function array_map;
+use function count;
 use function implode;
+use function is_string;
 use function preg_split;
 use function str_replace;
 use function strtolower;
@@ -89,20 +91,26 @@ abstract class AbstractPlatform implements PlatformInterface
     #[Override]
     public function quoteIdentifierChain(array|string $identifierChain): string
     {
-        $separator = $this->getIdentifierSeparator();
+        if (is_string($identifierChain)) {
+            return $this->quoteIdentifier($identifierChain);
+        }
+
         if (! $this->quoteIdentifiers) {
-            return implode($separator, (array) $identifierChain);
+            return implode($this->getIdentifierSeparator(), $identifierChain);
         }
 
         [$open, $close] = $this->quoteIdentifier;
 
+        if (1 === count($identifierChain)) {
+            return $open . str_replace($open, $this->quoteIdentifierTo, implode('', $identifierChain)) . $close;
+        }
+
         return (
             $open
-                . implode($close . $separator . $open, str_replace(
-                    $open,
-                    $this->quoteIdentifierTo,
-                    (array) $identifierChain,
-                ))
+                . implode(
+                    $close . $this->getIdentifierSeparator() . $open,
+                    str_replace($open, $this->quoteIdentifierTo, $identifierChain),
+                )
                 . $close
         );
     }

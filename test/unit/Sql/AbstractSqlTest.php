@@ -792,6 +792,24 @@ final class AbstractSqlTest extends TestCase
         );
     }
 
+    /**
+     * @throws ReflectionException
+     */
+    #[Test]
+    public function resolveColumnValueLeavesSqlUnprefixed(): void
+    {
+        $method = new ReflectionMethod($this->abstractSql, 'resolveColumnValue');
+
+        static::assertSame(
+            '"price" * "qty"',
+            $method->invoke(
+                $this->abstractSql,
+                ['column' => 'price * qty', 'fromTable' => '"t".', 'isIdentifier' => true],
+                new TrustingSql92Platform(),
+            ),
+        );
+    }
+
     #[Test]
     public function resolveColumnValueQuotesFloatValue(): void
     {

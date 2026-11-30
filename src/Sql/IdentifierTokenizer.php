@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpDb\Sql;
 
+use function explode;
 use function preg_match;
 use function preg_replace;
 use function preg_split;
@@ -30,29 +31,42 @@ use const PREG_SPLIT_DELIM_CAPTURE;
  */
 final class IdentifierTokenizer
 {
+    /** A word; a `-`, `"` or `` ` `` between word characters is part of it */
+    private const string W = '[\p{L}\p{N}_$]++(?:[-"`][\p{L}\p{N}_$]++)*+';
+
+    /** A quoted name */
+    private const string Q = '(?:"(?:[^"]|"")*+"|`(?:[^`]|``)*+`|\[(?:[^\]]|\]\])*+\])';
+
+    /** A keyword */
+    private const string K = '(?i:and|as|asc|between|case|desc|distinct|else|end|false|in|is|like|not|null|or|then'
+        . '|true|when)(?![\p{L}\p{N}_$])';
+
+    /** A word that is neither a keyword nor a function name */
+    private const string P = '(?!' . self::K . ')' . self::W . '(?!\()';
+
     /**
      * Splits a string on its names, capturing each name; literals, casts, placeholders, numbers, keywords
      * and function names are skipped over so that no name is read inside them
+     *
+     * Built from the parts above rather than with (?(DEFINE)) subroutines, which PCRE runs more slowly.
      */
-    private const string NAMES = <<<'REGEX'
-        ~
-          (?: '(?:[^']|'')*' | ::\s*(?&w) | \?|:[\p{L}_][\p{L}\p{N}_]* | \d+(?:\.\d+)?(?![\p{L}\p{N}_$]) ) (*SKIP)(*FAIL)
-        | ( (?: (?&q) | (?&w)(?=\s*\.) | (?&p)(?:\s+(?&p))*+ )
-            (?: \s*\.\s* (?: (?&q) | (?&w)(?:\s+(?&p))*+ ) )*+
-            (?: \s*\.\s*\* )? )
-        | (?&w) (*SKIP)(*FAIL)
-        (?(DEFINE)
-            (?<w> [\p{L}\p{N}_$]++ (?:[-"`][\p{L}\p{N}_$]++)*+ )
-            (?<q> "(?:[^"]|"")*+" | `(?:[^`]|``)*+` | \[(?:[^\]]|\]\])*+\] )
-            (?<k> (?i:and|as|asc|between|case|desc|distinct|else|end|false|in|is|like|not|null|or|then|true|when)
-                (?![\p{L}\p{N}_$]) )
-            (?<p> (?!(?&k)) (?&w) (?!\() )
-        )
-        ~xsu
-        REGEX;
+    private const string NAMES = '~'
+        . "(?:'(?:[^']|'')*'|::\\s*" . self::W . '|\?|:[\p{L}_][\p{L}\p{N}_]*|\d+(?:\.\d+)?(?![\p{L}\p{N}_$]))'
+        . '(*SKIP)(*FAIL)'
+        . '|((?:' . self::Q . '|' . self::W . '(?=\s*\.)|' . self::P . '(?:\s+' . self::P . ')*+)'
+        . '(?:\s*\.\s*(?:' . self::Q . '|' . self::W . '(?:\s+' . self::P . ')*+))*+'
+        . '(?:\s*\.\s*\*)?)'
+        . '|' . self::W . '(*SKIP)(*FAIL)'
+        . '~su';
 
     /** String literals and decimal numbers, the only bare text that may hold a dot or a quote */
     private const string LITERALS = "~'(?:[^']|'')*'|\\d+\\.\\d+~";
+
+    /**
+     * Two qualified names compared, as in a join condition (`a.id = b.a_id`), read without the main pattern;
+     * each part starts with a letter or underscore, so none is a number or a lone keyword
+     */
+    private const string COMPARISON = '/^([a-z_]\w*(?:\.[a-z_]\w*)+)(\s*(?:=|<>|!=|<=|>=|<|>)\s*)([a-z_]\w*(?:\.[a-z_]\w*)+)\z/i';
 
     private const string WORD = '/^[\p{L}\p{N}_$]+(?:[-"`][\p{L}\p{N}_$]+)*\z/u';
 
@@ -75,6 +89,15 @@ final class IdentifierTokenizer
 
         if (1 === preg_match(self::WORD, $trimmed)) {
             return [new IdentifierChain([$trimmed])];
+        }
+
+        $comparison = [];
+        if (1 === preg_match(self::COMPARISON, $trimmed, $comparison)) {
+            return [
+                new IdentifierChain(explode('.', $comparison[1] ?? '')),
+                $comparison[2] ?? '',
+                new IdentifierChain(explode('.', $comparison[3] ?? '')),
+            ];
         }
 
         $pieces = preg_split(self::NAMES, $trimmed, -1, PREG_SPLIT_DELIM_CAPTURE);
