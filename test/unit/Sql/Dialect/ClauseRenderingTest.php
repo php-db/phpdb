@@ -30,6 +30,8 @@ use function sprintf;
 #[Group('unit')]
 #[CoversMethod(AbstractSql::class, 'buildSqlString')]
 #[CoversMethod(AbstractSql::class, 'createRenderContext')]
+#[CoversMethod(AbstractSql::class, 'renderExpressionOf')]
+#[CoversMethod(AbstractSql::class, 'renderSubselectOf')]
 final class ClauseRenderingTest extends TestCase
 {
     /** @return array<string, array{?string, string}> */

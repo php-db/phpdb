@@ -10,6 +10,7 @@ use PhpDb\Sql\Ddl\Column\ColumnInterface;
 use PhpDb\Sql\Ddl\Column\Integer;
 use PhpDb\Sql\Ddl\Column\Varchar;
 use PhpDb\Sql\Ddl\CreateTable;
+use PhpDb\Sql\Dialect\DialectInterface;
 use PhpDb\Sql\Dialect\RenderContext;
 use PhpDbTest\TestAsset\CallbackColumnRenderer;
 use PhpDbTest\TestAsset\DialectPlatform;
@@ -121,6 +122,20 @@ final class ColumnDefinitionTest extends TestCase
             ->getSqlString($platform);
 
         static::assertSame([$contexts[0] ?? null, $contexts[0] ?? null], $contexts);
+    }
+
+    #[Test]
+    public function theDialectIsNotAskedForAColumnRendererWhenThereAreNoColumns(): void
+    {
+        $dialect = $this->createMock(DialectInterface::class);
+        $dialect->method('clauseRenderers')->willReturn([]);
+        $dialect->expects($this->never())->method('columnRenderer');
+
+        static::assertSame(
+            "ALTER TABLE \"t\"\n   DROP COLUMN \"a\"",
+            (new AlterTable('t'))->dropColumn('a')
+                ->getSqlString(new DialectPlatform($dialect)),
+        );
     }
 
     private function platformTaggingColumns(): PlatformInterface

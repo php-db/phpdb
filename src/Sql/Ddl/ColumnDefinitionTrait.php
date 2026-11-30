@@ -26,17 +26,24 @@ trait ColumnDefinitionTrait
      */
     protected function processColumnDefinitions(array $columns, string $clause, PlatformInterface $platform): array
     {
+        if ([] === $columns) {
+            return [];
+        }
+
         $renderer = $platform->getDialect()->columnRenderer();
-        $context  = null === $renderer ? null : $this->createRenderContext($platform);
+        $context  = null;
 
         $sqls = [];
         foreach ($columns as $key => $column) {
             $standard = $this->processExpression($column, $platform);
 
-            $sqls[$key] =
-                null === $renderer || null === $context
-                    ? $standard
-                    : $renderer->renderColumn($column, $standard, $clause, $context);
+            if (null === $renderer) {
+                $sqls[$key] = $standard;
+                continue;
+            }
+
+            $context    ??= $this->createRenderContext($platform);
+            $sqls[$key] = $renderer->renderColumn($column, $standard, $clause, $context);
         }
 
         return $sqls;

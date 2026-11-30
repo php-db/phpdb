@@ -10,7 +10,6 @@ use PhpDb\Adapter\Platform\PlatformInterface;
 use PhpDb\Sql\Dialect\RenderContext;
 use PhpDb\Sql\Exception\InvalidArgumentException;
 use PhpDb\Sql\Expression;
-use PhpDb\Sql\ExpressionInterface;
 use PhpDb\Sql\Select;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -77,6 +76,7 @@ final class RenderContextTest extends TestCase
         $platform   = $this->platform();
         $driver     = $this->driver();
         $container  = new ParameterContainer();
+        $statement  = new Select('t');
         $expression = new Expression('NOW()');
         $received   = [];
 
@@ -85,14 +85,9 @@ final class RenderContextTest extends TestCase
             $driver,
             $container,
             '',
-            static function (
-                ExpressionInterface $expression,
-                PlatformInterface $platform,
-                ?DriverInterface $driver,
-                ?ParameterContainer $parameterContainer,
-                ?string $parameterPrefix,
-            ) use (&$received): string {
-                $received = [$expression, $platform, $driver, $parameterContainer, $parameterPrefix];
+            $statement,
+            static function (mixed ...$arguments) use (&$received): string {
+                $received = $arguments;
 
                 return 'rendered expression';
             },
@@ -100,7 +95,7 @@ final class RenderContextTest extends TestCase
         );
 
         static::assertSame(
-            ['rendered expression', [$expression, $platform, $driver, $container, 'order']],
+            ['rendered expression', [$statement, $expression, $platform, $driver, $container, 'order']],
             [$context->renderExpression($expression, 'order'), $received],
         );
     }
@@ -157,6 +152,7 @@ final class RenderContextTest extends TestCase
         $platform  = $this->platform();
         $driver    = $this->driver();
         $container = new ParameterContainer();
+        $statement = new Select('t');
         $subselect = new Select('foo');
         $received  = [];
 
@@ -165,21 +161,17 @@ final class RenderContextTest extends TestCase
             $driver,
             $container,
             '',
+            $statement,
             static fn(): string => '',
-            static function (
-                Select $select,
-                PlatformInterface $platform,
-                ?DriverInterface $driver,
-                ?ParameterContainer $parameterContainer,
-            ) use (&$received): string {
-                $received = [$select, $platform, $driver, $parameterContainer];
+            static function (mixed ...$arguments) use (&$received): string {
+                $received = $arguments;
 
                 return 'rendered subselect';
             },
         );
 
         static::assertSame(
-            ['rendered subselect', [$subselect, $platform, $driver, $container]],
+            ['rendered subselect', [$statement, $subselect, $platform, $driver, $container]],
             [$context->renderSubselect($subselect), $received],
         );
     }
@@ -224,6 +216,7 @@ final class RenderContextTest extends TestCase
             $driver,
             $parameterContainer,
             $parameterPrefix,
+            new Select('t'),
             static fn(): string => '',
             static fn(): string => '',
         );

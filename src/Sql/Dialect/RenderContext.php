@@ -8,6 +8,7 @@ use Closure;
 use PhpDb\Adapter\Driver\DriverInterface;
 use PhpDb\Adapter\ParameterContainer;
 use PhpDb\Adapter\Platform\PlatformInterface;
+use PhpDb\Sql\AbstractSql;
 use PhpDb\Sql\Exception\InvalidArgumentException;
 use PhpDb\Sql\ExpressionInterface;
 use PhpDb\Sql\Select;
@@ -28,8 +29,11 @@ final readonly class RenderContext
     /**
      * @internal A statement builds its own context.
      *
-     * @param Closure(ExpressionInterface, PlatformInterface, ?DriverInterface, ?ParameterContainer, ?string): string $expressionRenderer
-     * @param Closure(Select, PlatformInterface, ?DriverInterface, ?ParameterContainer): string $subselectRenderer
+     * The two renderers are shared by every context and are called with the statement, so
+     * building a context creates nothing but the context.
+     *
+     * @param Closure(AbstractSql, ExpressionInterface, PlatformInterface, ?DriverInterface, ?ParameterContainer, ?string): string $expressionRenderer
+     * @param Closure(AbstractSql, Select, PlatformInterface, ?DriverInterface, ?ParameterContainer): string $subselectRenderer
      *
      * @mago-expect lint:excessive-parameter-list
      */
@@ -38,6 +42,7 @@ final readonly class RenderContext
         private ?DriverInterface $driver,
         private ?ParameterContainer $parameterContainer,
         private string $parameterPrefix,
+        private AbstractSql $statement,
         private Closure $expressionRenderer,
         private Closure $subselectRenderer,
     ) {}
@@ -64,6 +69,7 @@ final readonly class RenderContext
     public function renderExpression(ExpressionInterface $expression, ?string $parameterPrefix = null): string
     {
         return ($this->expressionRenderer)(
+            $this->statement,
             $expression,
             $this->platform,
             $this->driver,
@@ -106,7 +112,13 @@ final readonly class RenderContext
      */
     public function renderSubselect(Select $select): string
     {
-        return ($this->subselectRenderer)($select, $this->platform, $this->driver, $this->parameterContainer);
+        return ($this->subselectRenderer)(
+            $this->statement,
+            $select,
+            $this->platform,
+            $this->driver,
+            $this->parameterContainer,
+        );
     }
 
     /**
