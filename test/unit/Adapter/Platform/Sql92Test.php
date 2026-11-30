@@ -8,6 +8,7 @@ use Override;
 use PhpDb\Adapter\Exception\RuntimeException;
 use PhpDb\Adapter\Platform\AbstractPlatform;
 use PhpDb\Adapter\Platform\Sql92;
+use PhpDb\Sql\Dialect\StandardDialect;
 use PhpDbTest\Adapter\Platform\TestAsset\TestPlatform;
 use PhpDbTest\TestAsset\TestSql92Platform;
 use PHPUnit\Framework\Attributes\CoversMethod;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\TestCase;
 use function sprintf;
 
 #[CoversMethod(Sql92::class, 'getName')]
+#[CoversMethod(Sql92::class, 'getDialect')]
 #[CoversMethod(Sql92::class, 'getQuoteIdentifierSymbol')]
 #[CoversMethod(Sql92::class, 'quoteIdentifier')]
 #[CoversMethod(Sql92::class, 'quoteIdentifierChain')]
@@ -218,6 +220,16 @@ final class Sql92Test extends TestCase
             Sql92::class . '::quoteValue',
         ));
         $this->platform->quoteValue("Foo O'Bar");
+    }
+
+    #[Test]
+    public function rendersStandardSqlThroughOneDialectInstance(): void
+    {
+        $platform = new Sql92();
+        $dialect  = $platform->getDialect();
+
+        static::assertInstanceOf(StandardDialect::class, $dialect);
+        static::assertSame($dialect, $platform->getDialect());
     }
 
     /**

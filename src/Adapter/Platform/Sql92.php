@@ -6,8 +6,8 @@ namespace PhpDb\Adapter\Platform;
 
 use Override;
 use PhpDb\Adapter\Exception;
-use PhpDb\Sql\Platform\Platform;
-use PhpDb\Sql\Platform\StatementFactoryInterface;
+use PhpDb\Sql\Dialect\DialectInterface;
+use PhpDb\Sql\Dialect\StandardDialect;
 
 /**
  * Standard SQL conformance platform.
@@ -23,6 +23,17 @@ class Sql92 extends AbstractPlatform
 {
     final public const string PLATFORM_NAME = 'SQL92';
 
+    private ?DialectInterface $dialect = null;
+
+    /**
+     * {@inheritDoc}
+     */
+    #[Override]
+    public function getDialect(): DialectInterface
+    {
+        return $this->dialect ??= new StandardDialect();
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -30,15 +41,6 @@ class Sql92 extends AbstractPlatform
     public function getName(): string
     {
         return self::PLATFORM_NAME;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    #[Override]
-    public function getStatementFactory(): StatementFactoryInterface
-    {
-        return new Platform();
     }
 
     /**

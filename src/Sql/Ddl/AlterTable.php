@@ -33,6 +33,8 @@ use function strtoupper;
  */
 class AlterTable extends AbstractSql
 {
+    use ColumnDefinitionTrait;
+
     final public const string ADD_COLUMNS = 'addColumns';
 
     final public const string ADD_CONSTRAINTS = 'addConstraints';
@@ -219,7 +221,12 @@ class AlterTable extends AbstractSql
      */
     protected function processAddColumns(PlatformInterface $adapterPlatform): array
     {
-        return [$this->processExpressionList($this->addColumns, $adapterPlatform)];
+        $sqls = [];
+        foreach ($this->addColumns as $column) {
+            $sqls[] = $this->processColumnDefinition($column, self::ADD_COLUMNS, $adapterPlatform);
+        }
+
+        return [$sqls];
     }
 
     /**
@@ -241,7 +248,7 @@ class AlterTable extends AbstractSql
         foreach ($this->changeColumns as $name => $column) {
             $sqls[] = [
                 $adapterPlatform->quoteIdentifier($name),
-                $this->processExpression($column, $adapterPlatform),
+                $this->processColumnDefinition($column, self::CHANGE_COLUMNS, $adapterPlatform),
             ];
         }
 

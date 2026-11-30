@@ -14,7 +14,6 @@ use PhpDb\Sql\Ddl;
 use PhpDb\Sql\Delete;
 use PhpDb\Sql\Exception\InvalidArgumentException;
 use PhpDb\Sql\Insert;
-use PhpDb\Sql\Platform\StatementFactoryInterface;
 use PhpDb\Sql\Select;
 use PhpDb\Sql\Sql;
 use PhpDb\Sql\TableIdentifier;
@@ -33,7 +32,6 @@ use TypeError;
 #[CoversMethod(Sql::class, 'hasTable')]
 #[CoversMethod(Sql::class, 'setTable')]
 #[CoversMethod(Sql::class, 'getTable')]
-#[CoversMethod(Sql::class, 'getStatementFactory')]
 #[CoversMethod(Sql::class, 'createTable')]
 #[CoversMethod(Sql::class, 'alterTable')]
 #[CoversMethod(Sql::class, 'dropTable')]
@@ -151,12 +149,6 @@ final class SqlTest extends TestCase
             "This Sql object is intended to work with only the table \"{$described}\" provided at construction time.",
         );
         $sql->select('bar');
-    }
-
-    #[Test]
-    public function getStatementFactoryReturnsThePlatformFactory(): void
-    {
-        static::assertInstanceOf(StatementFactoryInterface::class, $this->sql->getStatementFactory());
     }
 
     #[Test]

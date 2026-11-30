@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace PhpDb\Adapter\Platform;
 
-use PhpDb\Sql\Platform\StatementFactoryInterface;
+use PhpDb\Sql\Dialect\DialectInterface;
 
 /**
  * @api
  */
 interface PlatformInterface
 {
+    /**
+     * Get what this platform renders differently from standard SQL
+     */
+    public function getDialect(): DialectInterface;
+
     /**
      * Get identifier separator
      */
@@ -30,14 +35,6 @@ interface PlatformInterface
      * Get quote value symbol
      */
     public function getQuoteValueSymbol(): string;
-
-    /**
-     * Get the statement factory for this platform's dialect
-     *
-     * Returns a PhpDb\Sql\Platform\* instance
-     * PhpDb\Sql\Platform\AbstractPlatform implements this interface
-     */
-    public function getStatementFactory(): StatementFactoryInterface;
 
     /**
      * Quote identifier

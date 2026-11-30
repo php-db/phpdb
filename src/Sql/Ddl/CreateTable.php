@@ -29,6 +29,8 @@ use function strtoupper;
  */
 class CreateTable extends AbstractSql
 {
+    use ColumnDefinitionTrait;
+
     final public const string COLUMNS = 'columns';
 
     final public const string CONSTRAINTS = 'constraints';
@@ -160,7 +162,12 @@ class CreateTable extends AbstractSql
             return null;
         }
 
-        return [$this->processExpressionList($this->columns, $adapterPlatform)];
+        $sqls = [];
+        foreach ($this->columns as $column) {
+            $sqls[] = $this->processColumnDefinition($column, self::COLUMNS, $adapterPlatform);
+        }
+
+        return [$sqls];
     }
 
     /**

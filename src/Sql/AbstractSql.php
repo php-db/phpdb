@@ -14,6 +14,7 @@ use PhpDb\Sql\Argument\Literal;
 use PhpDb\Sql\Argument\Select as SelectArgument;
 use PhpDb\Sql\Argument\Value;
 use PhpDb\Sql\Argument\Values;
+use PhpDb\Sql\Dialect\RenderContext;
 use Stringable;
 
 use function array_key_exists;
@@ -86,6 +87,9 @@ abstract class AbstractSql implements SqlInterface
     /**
      * Dispatches each specification to its process{Name}() hook, so the method name is built at runtime
      *
+     * A clause the platform's dialect renders itself goes to the dialect's renderer first, which
+     * may hand it back to be rendered as standard SQL.
+     *
      * @throws Exception\RuntimeException
      *
      * @mago-expect analysis:string-member-selector
@@ -95,11 +99,27 @@ abstract class AbstractSql implements SqlInterface
         ?DriverInterface $driver = null,
         ?ParameterContainer $parameterContainer = null,
     ): string {
-        $this->prepareSpecifications();
+        $renderers = $platform->getDialect()->clauseRenderers($this);
+        $context   = null;
 
         $sqls = [];
 
         foreach ($this->specifications as $name => $specification) {
+            $renderer = $renderers[$name] ?? null;
+
+            if (null !== $renderer) {
+                $context  ??= $this->createRenderContext($platform, $driver, $parameterContainer);
+                $rendered = $renderer->renderClause($this, $context);
+
+                if (null !== $rendered) {
+                    if ('' !== $rendered) {
+                        $sqls[$name] = $rendered;
+                    }
+
+                    continue;
+                }
+            }
+
             /** @var SqlParameters|string|null $result */
             $result = $this->{"process{$name}"}(
                 $platform,
@@ -118,6 +138,24 @@ abstract class AbstractSql implements SqlInterface
         }
 
         return rtrim(implode(' ', $sqls), characters: "\n ,");
+    }
+
+    /**
+     * The context a dialect renderer works through while this statement is being rendered
+     */
+    final protected function createRenderContext(
+        PlatformInterface $platform,
+        ?DriverInterface $driver = null,
+        ?ParameterContainer $parameterContainer = null,
+    ): RenderContext {
+        return new RenderContext(
+            $platform,
+            $driver,
+            $parameterContainer,
+            $this->processInfo['paramPrefix'],
+            $this->processExpression(...),
+            $this->processSubSelect(...),
+        );
     }
 
     /**
@@ -199,14 +237,6 @@ abstract class AbstractSql implements SqlInterface
 
         return str_replace($placeholders, $values, $specification);
     }
-
-    /**
-     * Adjust the specification table before the render hooks run.
-     *
-     * A dialect subclass overrides this where a clause is rendered with a different
-     * specification from the standard SQL one.
-     */
-    protected function prepareSpecifications(): void {}
 
     /**
      * @throws Exception\RuntimeException

@@ -248,18 +248,22 @@ $sqlString = $sql->buildSqlString($select);
 Note: Direct string building bypasses parameter binding.
 Use with caution and never with user input.
 
-```php title="Getting the Statement Factory"
-$factory = $sql->getStatementFactory();
+### Dialects
+
+A statement is dialect-neutral. `$sql->select()` and `new Select()` build the same object, and
+neither knows which database it will run against.
+
+The dialect is applied when the statement is rendered. The adapter's platform says which clauses
+its database renders differently from standard SQL, and those clauses are rendered by the driver.
+Because that happens at render time, it reaches every statement the platform renders: one built
+through `$sql`, one built with `new`, one changed by a TableGateway event listener, and any
+subselect nested inside another statement.
+
+```php title="The Same Statement Rendered for the Adapter's Database"
+$select = (new Select('users'))->offset(20);
+
+$sqlString = $sql->buildSqlString($select);
 ```
-
-The factory builds the statements this adapter renders. A driver whose dialect renders a
-statement differently returns its own subclass from the matching factory method, so a statement
-obtained from `$sql` carries the dialect from the moment it is created, including through
-TableGateway events, RowGateway operations and subselects. The same applies to DDL through
-`createTable()`, `alterTable()` and `dropTable()`.
-
-A statement built with `new Select()` renders with the standard SQL rules, because nothing has
-told it which dialect it belongs to.
 
 ## TableIdentifier
 

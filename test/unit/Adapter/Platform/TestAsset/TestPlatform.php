@@ -7,8 +7,8 @@ namespace PhpDbTest\Adapter\Platform\TestAsset;
 use Override;
 use PhpDb\Adapter\Exception;
 use PhpDb\Adapter\Platform\AbstractPlatform;
-use PhpDb\Sql\Platform\Platform;
-use PhpDb\Sql\Platform\StatementFactoryInterface;
+use PhpDb\Sql\Dialect\DialectInterface;
+use PhpDb\Sql\Dialect\StandardDialect;
 
 final class TestPlatform extends AbstractPlatform
 {
@@ -18,15 +18,15 @@ final class TestPlatform extends AbstractPlatform
     ) {}
 
     #[Override]
-    public function getName(): string
+    public function getDialect(): DialectInterface
     {
-        return 'Test';
+        return new StandardDialect();
     }
 
     #[Override]
-    public function getStatementFactory(): StatementFactoryInterface
+    public function getName(): string
     {
-        return new Platform();
+        return 'Test';
     }
 
     /**
