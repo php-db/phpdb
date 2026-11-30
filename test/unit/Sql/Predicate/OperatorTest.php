@@ -13,9 +13,12 @@ use PhpDb\Sql\Expression;
 use PhpDb\Sql\Predicate\Exception\InvalidArgumentException;
 use PhpDb\Sql\Predicate\Operator;
 use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+
+use function sprintf;
 
 #[CoversMethod(Operator::class, '__construct')]
 #[CoversMethod(Operator::class, 'getLeft')]
@@ -28,6 +31,15 @@ use PHPUnit\Framework\TestCase;
 #[Group('unit')]
 final class OperatorTest extends TestCase
 {
+    /** @return array<string, array{list<string>}> */
+    public static function operandTypesProvider(): array
+    {
+        return [
+            'left type only'       => [['identifier']],
+            'left and right types' => [['identifier', 'identifier']],
+        ];
+    }
+
     #[Test]
     public function canPassAllValuesToConstructor(): void
     {
@@ -63,6 +75,35 @@ final class OperatorTest extends TestCase
         static::assertInstanceOf(ArgumentInterface::class, $right);
         static::assertSame(0, $right->getValue());
         static::assertEquals(ArgumentType::Value, $right->getType());
+    }
+
+    #[Test]
+    public function constructorAcceptsThreeArguments(): void
+    {
+        $operator = new Operator('a', Operator::OP_EQ, 'b');
+
+        static::assertEquals(
+            [
+                'spec'   => '%s = %s',
+                'values' => [new Identifier('a'), new Value('b')],
+            ],
+            $operator->getExpressionData(),
+        );
+    }
+
+    /**
+     * @param list<string> $operandTypes
+     */
+    #[Test]
+    #[DataProvider('operandTypesProvider')]
+    public function constructorRejectsOperandTypes(array $operandTypes): void
+    {
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(
+            InvalidArgumentException::REMOVED_OPERAND_TYPES,
+            Operator::class . '::__construct',
+        ));
+        new Operator('a', Operator::OP_EQ, 'b', ...$operandTypes);
     }
 
     #[Test]

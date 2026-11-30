@@ -35,6 +35,8 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
 
     final public const string PREDICATE_WITH_STRING_KEY = 'Using Predicate must not use string keys';
 
+    final public const string REMOVED_OPERAND_TYPES = '%s() does not accept $leftType or $rightType; pass PhpDb\\Sql\\Argument\\Identifier or PhpDb\\Sql\\Argument\\Value as the operand instead, for example Argument::identifier(\'b\')';
+
     final public const string SPECIFICATION_ARGUMENT_NOT_REFERENCED_ONCE = 'Specification "%s" must reference argument %d exactly once because it binds values, but references it %d times';
 
     final public const string SPECIFICATION_ARGUMENT_OUT_OF_RANGE = 'Specification "%s" references argument %d, but the highest argument number is %d';
@@ -96,6 +98,11 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
     public static function forPredicateWithStringKey(): self
     {
         return new self(self::PREDICATE_WITH_STRING_KEY);
+    }
+
+    public static function forRemovedOperandTypes(string $method): self
+    {
+        return new self(sprintf(self::REMOVED_OPERAND_TYPES, $method));
     }
 
     public static function forSpecificationArgumentNotReferencedOnce(

@@ -221,7 +221,9 @@ class Predicate extends PredicateSet
 > from comparison methods. Type information is now encoded within
 > `ArgumentInterface` implementations. Pass an `Argument\Identifier` for
 > column names, `Argument\Value` for values, or `Argument\Literal` for raw
-> SQL fragments directly to control how values are treated.
+> SQL fragments directly to control how values are treated. Passing the old
+> type arguments, to these methods or to the `Operator` constructor, throws a
+> `Predicate\Exception\InvalidArgumentException`.
 >
 > The left-hand side and identifier parameters accept a string (treated as an
 > identifier) or an `ArgumentInterface`. To put a value on the left, wrap it in

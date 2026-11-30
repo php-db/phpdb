@@ -14,6 +14,8 @@ use PhpDb\Sql\ExpressionInterface;
 use PhpDb\Sql\Predicate\Exception\InvalidArgumentException;
 use PhpDb\Sql\SqlInterface;
 
+use function func_num_args;
+
 /**
  * @api
  */
@@ -55,6 +57,10 @@ class Operator extends AbstractExpression implements PredicateInterface
         string $operator = self::OPERATOR_EQUAL_TO,
         bool|string|int|float|ArgumentInterface|ExpressionInterface|SqlInterface|null $right = null,
     ) {
+        if (func_num_args() > 3) {
+            throw InvalidArgumentException::forRemovedOperandTypes(__METHOD__);
+        }
+
         if (null !== $left) {
             $this->setLeft($left);
         }
