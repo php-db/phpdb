@@ -44,6 +44,19 @@ use function sprintf;
 #[Group('unit')]
 final class PredicateTest extends TestCase
 {
+    /** @return array<string, array{string, string}> */
+    public static function comparisonMethodProvider(): array
+    {
+        return [
+            'equalTo'              => ['equalTo', Operator::OPERATOR_EQUAL_TO],
+            'notEqualTo'           => ['notEqualTo', Operator::OPERATOR_NOT_EQUAL_TO],
+            'lessThan'             => ['lessThan', Operator::OPERATOR_LESS_THAN],
+            'lessThanOrEqualTo'    => ['lessThanOrEqualTo', Operator::OPERATOR_LESS_THAN_OR_EQUAL_TO],
+            'greaterThan'          => ['greaterThan', Operator::OPERATOR_GREATER_THAN],
+            'greaterThanOrEqualTo' => ['greaterThanOrEqualTo', Operator::OPERATOR_GREATER_THAN_OR_EQUAL_TO],
+        ];
+    }
+
     /** @return array<string, array{string, int, class-string, int}> */
     public static function fluentParameterProvider(): array
     {
@@ -223,6 +236,50 @@ final class PredicateTest extends TestCase
         static::assertEquals($identifier2, $expressionData['values'][1]);
         static::assertEquals($identifier3, $expressionData['values'][2]);
         static::assertEquals($expression3, $expressionData['values'][3]);
+    }
+
+    #[Test]
+    #[DataProvider('comparisonMethodProvider')]
+    public function comparisonAcceptsTwoArguments(string $method, string $operator): void
+    {
+        $predicate = new Predicate();
+        $predicate->{$method}('a', 'b');
+
+        $expressionData = $predicate->getExpressionData();
+
+        static::assertSame("%s {$operator} %s", $expressionData['spec']);
+        static::assertEquals(
+            [Argument::identifier('a'), Argument::value('b')],
+            $expressionData['values'],
+        );
+    }
+
+    #[Test]
+    #[DataProvider('comparisonMethodProvider')]
+    public function comparisonRejectsLeftOperandTypeAlone(string $method): void
+    {
+        $predicate = new Predicate();
+
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(
+            InvalidArgumentException::REMOVED_OPERAND_TYPES,
+            Predicate::class . '::' . $method,
+        ));
+        $predicate->{$method}('a', 'b', 'identifier');
+    }
+
+    #[Test]
+    #[DataProvider('comparisonMethodProvider')]
+    public function comparisonRejectsOperandTypes(string $method): void
+    {
+        $predicate = new Predicate();
+
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(
+            InvalidArgumentException::REMOVED_OPERAND_TYPES,
+            Predicate::class . '::' . $method,
+        ));
+        $predicate->{$method}('a', 'b', 'identifier', 'identifier');
     }
 
     #[Test]
