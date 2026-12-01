@@ -10,6 +10,7 @@ use PhpDb\Sql\ExpressionInterface;
 use PhpDb\Sql\Predicate\Exception\InvalidArgumentException;
 use PhpDb\Sql\Predicate\Exception\RuntimeException;
 
+use function func_num_args;
 use function in_array;
 use function strtolower;
 
@@ -60,6 +61,10 @@ class Predicate extends PredicateSet
         string|ArgumentInterface|null $left,
         float|int|string|ArgumentInterface|null $right,
     ): static {
+        if (func_num_args() > 2) {
+            throw InvalidArgumentException::forRemovedOperandTypes(__METHOD__);
+        }
+
         $this->addPredicate(
             new Operator($left, Operator::OPERATOR_EQUAL_TO, $right),
             $this->getNextPredicateCombineOperator(),
@@ -96,6 +101,10 @@ class Predicate extends PredicateSet
         string|ArgumentInterface|null $left,
         float|int|string|ArgumentInterface|null $right,
     ): static {
+        if (func_num_args() > 2) {
+            throw InvalidArgumentException::forRemovedOperandTypes(__METHOD__);
+        }
+
         $this->addPredicate(
             new Operator($left, Operator::OPERATOR_GREATER_THAN, $right),
             $this->getNextPredicateCombineOperator(),
@@ -114,6 +123,10 @@ class Predicate extends PredicateSet
         string|ArgumentInterface|null $left,
         float|int|string|ArgumentInterface|null $right,
     ): static {
+        if (func_num_args() > 2) {
+            throw InvalidArgumentException::forRemovedOperandTypes(__METHOD__);
+        }
+
         $this->addPredicate(
             new Operator($left, Operator::OPERATOR_GREATER_THAN_OR_EQUAL_TO, $right),
             $this->getNextPredicateCombineOperator(),
@@ -179,6 +192,10 @@ class Predicate extends PredicateSet
         string|ArgumentInterface|null $left,
         float|int|string|ArgumentInterface|null $right,
     ): static {
+        if (func_num_args() > 2) {
+            throw InvalidArgumentException::forRemovedOperandTypes(__METHOD__);
+        }
+
         $this->addPredicate(
             new Operator($left, Operator::OPERATOR_LESS_THAN, $right),
             $this->getNextPredicateCombineOperator(),
@@ -197,6 +214,10 @@ class Predicate extends PredicateSet
         string|ArgumentInterface|null $left,
         float|int|string|ArgumentInterface|null $right,
     ): static {
+        if (func_num_args() > 2) {
+            throw InvalidArgumentException::forRemovedOperandTypes(__METHOD__);
+        }
+
         $this->addPredicate(
             new Operator($left, Operator::OPERATOR_LESS_THAN_OR_EQUAL_TO, $right),
             $this->getNextPredicateCombineOperator(),
@@ -279,6 +300,10 @@ class Predicate extends PredicateSet
         string|ArgumentInterface|null $left,
         float|int|string|ArgumentInterface|null $right,
     ): static {
+        if (func_num_args() > 2) {
+            throw InvalidArgumentException::forRemovedOperandTypes(__METHOD__);
+        }
+
         $this->addPredicate(
             new Operator($left, Operator::OPERATOR_NOT_EQUAL_TO, $right),
             $this->getNextPredicateCombineOperator(),
