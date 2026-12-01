@@ -22,7 +22,7 @@ class Sql
     /** @param TableIdentifier|string|array<string, string|TableIdentifier>|null $table */
     public function __construct(
         AdapterInterface $adapter,
-        array|string|TableIdentifier|null $table = null,
+        TableIdentifier|array|string|null $table = null,
     ) {
         $this->table       = $table;
         $this->adapter     = $adapter;
@@ -46,7 +46,7 @@ class Sql
         );
     }
 
-    public function delete(string|TableIdentifier|null $table = null): Delete
+    public function delete(TableIdentifier|string|null $table = null): Delete
     {
         if (null !== $this->table && null !== $table) {
             throw Exception\InvalidArgumentException::forForeignTable($this->table);
@@ -66,7 +66,7 @@ class Sql
     }
 
     /** @return TableIdentifier|string|array<string, string|TableIdentifier>|null */
-    public function getTable(): array|string|TableIdentifier|null
+    public function getTable(): TableIdentifier|array|string|null
     {
         return $this->table;
     }
@@ -76,7 +76,7 @@ class Sql
         return null !== $this->table;
     }
 
-    public function insert(string|TableIdentifier|null $table = null): Insert
+    public function insert(TableIdentifier|string|null $table = null): Insert
     {
         if (null !== $this->table && null !== $table) {
             throw Exception\InvalidArgumentException::forForeignTable($this->table);
@@ -110,7 +110,7 @@ class Sql
      * @param TableIdentifier|string|array<string, string|TableIdentifier>|null $table
      * @throws Exception\InvalidArgumentException
      */
-    public function select(array|string|TableIdentifier|null $table = null): Select
+    public function select(TableIdentifier|array|string|null $table = null): Select
     {
         if (null !== $this->table && null !== $table) {
             throw Exception\InvalidArgumentException::forForeignTable($this->table);
@@ -130,7 +130,7 @@ class Sql
         return $this;
     }
 
-    public function update(string|TableIdentifier|null $table = null): Update
+    public function update(TableIdentifier|string|null $table = null): Update
     {
         if (null !== $this->table && null !== $table) {
             throw Exception\InvalidArgumentException::forForeignTable($this->table);
