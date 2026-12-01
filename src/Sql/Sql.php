@@ -123,7 +123,7 @@ class Sql
      * @param TableIdentifier|string|array<string, string|TableIdentifier> $table
      * @throws Exception\InvalidArgumentException
      */
-    public function setTable(array|string|TableIdentifier $table): self
+    public function setTable(TableIdentifier|array|string $table): self
     {
         $this->table = $table;
 
