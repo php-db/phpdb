@@ -14,12 +14,12 @@ class Sql
 {
     protected AdapterInterface $adapter;
 
-    /** @var TableIdentifier|string|array<string, string|TableIdentifier>|null */
+    /** @var TableIdentifier|string|array<string, TableIdentifier|string>|null */
     protected TableIdentifier|string|array|null $table;
 
     protected Platform\PlatformDecoratorInterface $sqlPlatform;
 
-    /** @param TableIdentifier|string|array<string, string|TableIdentifier>|null $table */
+    /** @param TableIdentifier|string|array<string, TableIdentifier|string>|null $table */
     public function __construct(
         AdapterInterface $adapter,
         TableIdentifier|array|string|null $table = null,
@@ -65,7 +65,7 @@ class Sql
         return $this->sqlPlatform;
     }
 
-    /** @return TableIdentifier|string|array<string, string|TableIdentifier>|null */
+    /** @return TableIdentifier|string|array<string, TableIdentifier|string>|null */
     public function getTable(): TableIdentifier|array|string|null
     {
         return $this->table;
@@ -120,7 +120,7 @@ class Sql
     }
 
     /**
-     * @param TableIdentifier|string|array<string, string|TableIdentifier> $table
+     * @param TableIdentifier|string|array<string, TableIdentifier|string> $table
      * @throws Exception\InvalidArgumentException
      */
     public function setTable(TableIdentifier|array|string $table): self
