@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace PhpDbTest\Sql\Predicate;
 
+use Closure;
 use ErrorException;
+use PhpDb\Adapter\AdapterInterface;
+use PhpDb\Adapter\Driver\DriverInterface;
 use PhpDb\Adapter\Exception\RuntimeException as AdapterRuntimeException;
 use PhpDb\Adapter\Platform\Sql92;
+use PhpDb\Adapter\StatementContainer;
 use PhpDb\Sql\Argument;
+use PhpDb\Sql\Argument\Select as ArgumentSelect;
+use PhpDb\Sql\ArgumentInterface;
 use PhpDb\Sql\Expression;
 use PhpDb\Sql\Predicate\Between;
 use PhpDb\Sql\Predicate\Exception\InvalidArgumentException;
@@ -15,10 +21,12 @@ use PhpDb\Sql\Predicate\Exception\RuntimeException;
 use PhpDb\Sql\Predicate\In;
 use PhpDb\Sql\Predicate\IsNull;
 use PhpDb\Sql\Predicate\Like;
+use PhpDb\Sql\Predicate\NotIn;
 use PhpDb\Sql\Predicate\Operator;
 use PhpDb\Sql\Predicate\Predicate;
 use PhpDb\Sql\Predicate\PredicateInterface;
 use PhpDb\Sql\Select;
+use PhpDbTest\TestAsset\TrustingSql92Platform;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -67,11 +75,35 @@ final class PredicateTest extends TestCase
             'in identifier'             => ['in', 0, In::class, 0],
             'in value set'              => ['in', 1, In::class, 1],
             'notIn identifier'          => ['notIn', 0, In::class, 0],
+            'notIn value set'           => ['notIn', 1, In::class, 1],
             'isNull identifier'         => ['isNull', 0, IsNull::class, 0],
             'isNotNull identifier'      => ['isNotNull', 0, IsNull::class, 0],
             'like identifier'           => ['like', 0, Like::class, 0],
             'like pattern'              => ['like', 1, Like::class, 1],
             'notLike identifier'        => ['notLike', 0, Like::class, 0],
+        ];
+    }
+
+    /** @return array<string, array{Closure(Predicate, Select|ArgumentInterface): Predicate, class-string<In>, string}> */
+    public static function fluentSetMethodProvider(): array
+    {
+        return [
+            'in'    => [
+                static fn(Predicate $predicate, Select|ArgumentInterface $valueSet): Predicate => $predicate->in(
+                    'a',
+                    $valueSet,
+                ),
+                In::class,
+                'IN',
+            ],
+            'notIn' => [
+                static fn(Predicate $predicate, Select|ArgumentInterface $valueSet): Predicate => $predicate->notIn(
+                    'a',
+                    $valueSet,
+                ),
+                NotIn::class,
+                'NOT IN',
+            ],
         ];
     }
 
@@ -312,6 +344,111 @@ final class PredicateTest extends TestCase
         $constructor = (new ReflectionMethod($predicateClass, '__construct'))->getParameters()[$constructorPosition];
 
         static::assertSame([], array_diff(self::typeNames($fluent), self::typeNames($constructor)));
+    }
+
+    /**
+     * @param Closure(Predicate, Select|ArgumentInterface): Predicate $addPredicate
+     * @param class-string<In> $predicateClass
+     */
+    #[Test]
+    #[DataProvider('fluentSetMethodProvider')]
+    public function fluentSetMethodPreparesBareSelectLikeArgumentSelect(
+        Closure $addPredicate,
+        string $predicateClass,
+        string $operator,
+    ): void {
+        $bare    = $this->prepare($this->selectWhere($addPredicate, $this->makeSubSelect()));
+        $wrapped = $this->prepare($this->selectWhere($addPredicate, new ArgumentSelect($this->makeSubSelect())));
+
+        static::assertSame(
+            [$bare->getSql(), $bare->getParameterContainer()?->getNamedArray()],
+            [$wrapped->getSql(), $wrapped->getParameterContainer()?->getNamedArray()],
+        );
+    }
+
+    /**
+     * @param Closure(Predicate, Select|ArgumentInterface): Predicate $addPredicate
+     * @param class-string<In> $predicateClass
+     */
+    #[Test]
+    #[DataProvider('fluentSetMethodProvider')]
+    public function fluentSetMethodPreparesBareSelectWithSubSelectParameters(
+        Closure $addPredicate,
+        string $predicateClass,
+        string $operator,
+    ): void {
+        $statement = $this->prepare($this->selectWhere($addPredicate, $this->makeSubSelect()));
+
+        static::assertSame(
+            [
+                sprintf(
+                    'SELECT "t".* FROM "t" WHERE "a" %s (SELECT "u"."id" AS "id" FROM "u" WHERE "active" = :subselect1where1)',
+                    $operator,
+                ),
+                ['subselect1where1' => 1],
+            ],
+            [$statement->getSql(), $statement->getParameterContainer()?->getNamedArray()],
+        );
+    }
+
+    /**
+     * @param Closure(Predicate, Select|ArgumentInterface): Predicate $addPredicate
+     * @param class-string<In> $predicateClass
+     */
+    #[Test]
+    #[DataProvider('fluentSetMethodProvider')]
+    public function fluentSetMethodRendersBareSelectAsSubQuery(
+        Closure $addPredicate,
+        string $predicateClass,
+        string $operator,
+    ): void {
+        $select = $this->selectWhere($addPredicate, $this->makeSubSelect());
+
+        static::assertSame(
+            sprintf(
+                'SELECT "t".* FROM "t" WHERE "a" %s (SELECT "u"."id" AS "id" FROM "u" WHERE "active" = \'1\')',
+                $operator,
+            ),
+            $select->getSqlString(new TrustingSql92Platform()),
+        );
+    }
+
+    /**
+     * @param Closure(Predicate, Select|ArgumentInterface): Predicate $addPredicate
+     * @param class-string<In> $predicateClass
+     */
+    #[Test]
+    #[DataProvider('fluentSetMethodProvider')]
+    public function fluentSetMethodRendersBareSelectLikeArgumentSelect(
+        Closure $addPredicate,
+        string $predicateClass,
+        string $operator,
+    ): void {
+        $platform = new TrustingSql92Platform();
+
+        static::assertSame(
+            $this->selectWhere($addPredicate, new ArgumentSelect($this->makeSubSelect()))->getSqlString($platform),
+            $this->selectWhere($addPredicate, $this->makeSubSelect())->getSqlString($platform),
+        );
+    }
+
+    /**
+     * @param Closure(Predicate, Select|ArgumentInterface): Predicate $addPredicate
+     * @param class-string<In> $predicateClass
+     */
+    #[Test]
+    #[DataProvider('fluentSetMethodProvider')]
+    public function fluentSetMethodWrapsBareSelectInArgumentSelect(
+        Closure $addPredicate,
+        string $predicateClass,
+        string $operator,
+    ): void {
+        $subSelect = $this->makeSubSelect();
+        $added     = $addPredicate(new Predicate(), $subSelect)->getPredicates()[0][1];
+
+        static::assertInstanceOf($predicateClass, $added);
+        static::assertEquals(new ArgumentSelect($subSelect), $added->getValueSet());
+        static::assertSame($subSelect, $added->getValueSet()?->getValue());
     }
 
     #[Test]
@@ -711,5 +848,34 @@ final class PredicateTest extends TestCase
         // }
         self::expectException(AdapterRuntimeException::class);
         return $select->getSqlString(new Sql92());
+    }
+
+    private function makeSubSelect(): Select
+    {
+        return (new Select('u'))->columns(['id'])->where(['active' => 1]);
+    }
+
+    private function prepare(Select $select): StatementContainer
+    {
+        $driver = $this->createStub(DriverInterface::class);
+        $driver->method('formatParameterName')->willReturnCallback(static fn(string $name): string => ":{$name}");
+
+        $adapter = $this->createStub(AdapterInterface::class);
+        $adapter->method('getDriver')->willReturn($driver);
+        $adapter->method('getPlatform')->willReturn(new TrustingSql92Platform());
+
+        $statement = new StatementContainer();
+        $select->prepareStatement($adapter, $statement);
+
+        return $statement;
+    }
+
+    /** @param Closure(Predicate, Select|ArgumentInterface): Predicate $addPredicate */
+    private function selectWhere(Closure $addPredicate, Select|ArgumentInterface $valueSet): Select
+    {
+        $select = new Select('t');
+        $addPredicate($select->where, $valueSet);
+
+        return $select;
     }
 }

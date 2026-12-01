@@ -177,11 +177,11 @@ class Predicate extends PredicateSet
     ) : static;
     public function in(
         string|ArgumentInterface $identifier,
-        array|ArgumentInterface $valueSet
+        array|Select|ArgumentInterface $valueSet
     ) : static;
     public function notIn(
         string|ArgumentInterface $identifier,
-        array|ArgumentInterface $valueSet
+        array|Select|ArgumentInterface $valueSet
     ) : static;
     public function between(
         null|string|ArgumentInterface $identifier,
