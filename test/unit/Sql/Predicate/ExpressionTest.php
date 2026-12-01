@@ -9,6 +9,7 @@ use PhpDb\Sql\Argument\Select;
 use PhpDb\Sql\Argument\Value;
 use PhpDb\Sql\ArgumentInterface;
 use PhpDb\Sql\ArgumentType;
+use PhpDb\Sql\Exception\InvalidArgumentException;
 use PhpDb\Sql\Exception\RuntimeException;
 use PhpDb\Sql\Predicate\Expression;
 use PhpDb\Sql\Predicate\IsNull;
@@ -205,6 +206,17 @@ final class ExpressionTest extends TestCase
         static::assertInstanceOf(ArgumentInterface::class, $parameters2[4]);
         static::assertSame('quux', $parameters2[4]->getValue());
         static::assertEquals(ArgumentType::Value, $parameters2[4]->getType());
+    }
+
+    #[Test]
+    public function rejectsTypedParameter(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            sprintf(InvalidArgumentException::TYPED_EXPRESSION_PARAMETER, 'a', 'identifier'),
+        );
+
+        new Expression('LOWER(?) = ?', [['a' => 'identifier'], 'x']);
     }
 
     #[Test]

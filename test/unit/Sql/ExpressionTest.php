@@ -8,6 +8,8 @@ use PhpDb\Sql\Argument;
 use PhpDb\Sql\Argument\Identifier;
 use PhpDb\Sql\Argument\Literal;
 use PhpDb\Sql\Argument\Value;
+use PhpDb\Sql\Argument\Values;
+use PhpDb\Sql\ArgumentInterface;
 use PhpDb\Sql\Exception\InvalidArgumentException;
 use PhpDb\Sql\Exception\RuntimeException;
 use PhpDb\Sql\Expression;
@@ -33,6 +35,7 @@ use function sprintf;
 #[CoversMethod(Expression::class, 'getParameters')]
 #[CoversMethod(Expression::class, 'getExpressionData')]
 #[CoversMethod(Expression::class, 'placeholderFor')]
+#[CoversMethod(Expression::class, 'validTypedParameter')]
 #[CoversMethod(Expression::class, 'setSpecification')]
 #[Group('unit')]
 final class ExpressionTest extends TestCase
@@ -65,6 +68,21 @@ final class ExpressionTest extends TestCase
         ];
     }
 
+    /** @return array<string, array{array<array-key, mixed>, string, string}> */
+    public static function typedParameterProvider(): array
+    {
+        return [
+            'string key identifier'  => [['a' => 'identifier'], 'a', 'identifier'],
+            'string key value'       => [['a' => 'value'], 'a', 'value'],
+            'string key literal'     => [['a' => 'literal'], 'a', 'literal'],
+            'string key select'      => [['a' => 'select'], 'a', 'select'],
+            'integer key identifier' => [[5 => 'identifier'], '5', 'identifier'],
+            'integer key value'      => [[5 => 'value'], '5', 'value'],
+            'integer key literal'    => [[5 => 'literal'], '5', 'literal'],
+            'integer key select'     => [[5 => 'select'], '5', 'select'],
+        ];
+    }
+
     /** @return array<string, array{string, list<mixed>}> */
     public static function unenclosedArrayParameterProvider(): array
     {
@@ -76,6 +94,33 @@ final class ExpressionTest extends TestCase
             'closing parenthesis only' => ['a IN ?)', [[1, 2]]],
             'parenthesis around more'  => ['a IN (?, ?)', [[1, 2], 3]],
         ];
+    }
+
+    /** @return array<string, array{mixed, ArgumentInterface}> */
+    public static function untypedParameterProvider(): array
+    {
+        return [
+            'plain list'                => [[1, 2, 3], new Values([1, 2, 3])],
+            'list holding a type name'  => [['identifier'], new Values(['identifier'])],
+            'list with gapped keys'     => [[1 => 'x', 2 => 'y'], new Values(['x', 'y'])],
+            'single entry, not a type'  => [['a' => 'b'], new Values(['b'])],
+            'two entries holding types' => [['a' => 'identifier', 'b' => 'value'], new Values(['identifier', 'value'])],
+            'string scalar of a type name' => ['identifier', new Value('identifier')],
+            'integer scalar'               => [5, new Value(5)],
+            'identifier argument'          => [Argument::identifier('a'), Argument::identifier('a')],
+            'value argument'               => [Argument::value('a'), Argument::value('a')],
+            'literal argument'             => [Argument::literal('NOW()'), Argument::literal('NOW()')],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('typedParameterProvider')]
+    public function constructorRejectsTypedParameter(array $parameter, string $key, string $type): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf(InvalidArgumentException::TYPED_EXPRESSION_PARAMETER, $key, $type));
+
+        new Expression('UPPER(?)', [$parameter]);
     }
 
     #[Test]
@@ -316,6 +361,29 @@ final class ExpressionTest extends TestCase
 
         // Verify the instance was actually mutated (now has both parameters)
         static::assertEquals([new Value('foo'), new Value('bar')], $expression->getParameters());
+    }
+
+    #[Test]
+    #[DataProvider('untypedParameterProvider')]
+    public function setParametersKeepsUntypedParameters(
+        mixed $parameter,
+        ArgumentInterface $expected,
+    ): void {
+        $expression = (new Expression())->setParameters([$parameter]);
+
+        static::assertEquals([$expected], $expression->getParameters());
+    }
+
+    #[Test]
+    #[DataProvider('typedParameterProvider')]
+    public function setParametersRejectsTypedParameter(array $parameter, string $key, string $type): void
+    {
+        $expression = new Expression('UPPER(?)');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf(InvalidArgumentException::TYPED_EXPRESSION_PARAMETER, $key, $type));
+
+        $expression->setParameters([$parameter]);
     }
 
     #[Test]

@@ -13,10 +13,13 @@ use function array_shift;
 use function array_slice;
 use function array_unique;
 use function count;
+use function current;
 use function explode;
 use function func_get_args;
 use function func_num_args;
+use function in_array;
 use function is_array;
+use function key;
 use function preg_match;
 use function preg_match_all;
 use function str_replace;
@@ -24,6 +27,11 @@ use function substr;
 
 /**
  * @api
+ *
+ * Refusing the typed parameter form `[value => type]` adds the branches that take the class over the complexity limit;
+ * the check belongs where those parameters arrive, so the limit is accepted here rather than split into a helper.
+ *
+ * @mago-expect lint:cyclomatic-complexity
  *
  * @psalm-type ExpressionParameter = bool|string|float|int|null|list<bool|string|float|int|null>|ExpressionInterface|ArgumentInterface
  */
@@ -33,6 +41,8 @@ class Expression extends AbstractExpression
      * @const
      */
     final public const string PLACEHOLDER = '?';
+
+    private const array TYPE_NAMES = ['identifier', 'value', 'literal', 'select'];
 
     protected string $expression = '';
 
@@ -143,7 +153,7 @@ class Expression extends AbstractExpression
 
         foreach ($parameters as $parameter) {
             $this->parameters[] = match (true) {
-                is_array($parameter)                      => new Values($parameter),
+                is_array($parameter)                      => new Values($this->validTypedParameter($parameter)),
                 $parameter instanceof ExpressionInterface => new SelectArgument($parameter),
                 $parameter instanceof ArgumentInterface   => $parameter,
                 default                                   => new Value($parameter),
@@ -181,5 +191,32 @@ class Expression extends AbstractExpression
         }
 
         return substr($parameter->getSpecification(), offset: 1, length: -1);
+    }
+
+    /**
+     * Returns an array parameter as the list it binds, refusing the typed form `[value => type]`
+     *
+     * A single-entry array whose key is not 0 and whose value is a type name has the typed form. Bound as a list
+     * it would render the type name, so it fails loudly instead; lists such as `['identifier']` are returned
+     * unchanged.
+     *
+     * @param list<bool|string|float|int|null> $parameter
+     * @return list<bool|string|float|int|null>
+     * @throws Exception\InvalidArgumentException
+     */
+    private function validTypedParameter(array $parameter): array
+    {
+        if (
+            1 === count($parameter)
+            && 0 !== key($parameter)
+            && in_array(current($parameter), self::TYPE_NAMES, strict: true)
+        ) {
+            throw Exception\InvalidArgumentException::forTypedExpressionParameter(
+                (string) key($parameter),
+                (string) current($parameter),
+            );
+        }
+
+        return $parameter;
     }
 }
