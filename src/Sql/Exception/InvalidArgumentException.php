@@ -74,6 +74,11 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
         'A PhpDb\Sql\Select instance cannot be provided'
             . ' with the merge flag';
 
+    final public const string TYPED_EXPRESSION_PARAMETER =
+        'Expression parameter ["%s" => "%s"] uses the typed form, which is not supported;'
+            . ' pass a PhpDb\Sql\Argument\Identifier, Argument\Value, Argument\Literal or Argument\Select'
+            . ' instead, for example Argument::identifier(), or a list for IN (?)';
+
     final public const string UNENCLOSED_VALUES_PLACEHOLDER =
         'An array or Values parameter in the expression "%s" must use a placeholder'
             . ' wrapped in its own parentheses, such as IN (?)';
@@ -201,6 +206,11 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
     public static function forSelectWithMergeFlag(): self
     {
         return new self(self::SELECT_WITH_MERGE_FLAG);
+    }
+
+    public static function forTypedExpressionParameter(string $key, string $type): self
+    {
+        return new self(sprintf(self::TYPED_EXPRESSION_PARAMETER, $key, $type));
     }
 
     public static function forUnenclosedValuesPlaceholder(string $expression): self
