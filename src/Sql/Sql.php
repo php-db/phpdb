@@ -107,7 +107,7 @@ class Sql
     }
 
     /**
-     * @param TableIdentifier|string|array<string, TableIdentifier|string|null> $table
+     * @param TableIdentifier|string|array<string, TableIdentifier|string>|null $table
      * @throws Exception\InvalidArgumentException
      */
     public function select(TableIdentifier|array|string|null $table = null): Select
