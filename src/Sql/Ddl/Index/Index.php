@@ -38,7 +38,9 @@ class Index extends AbstractIndex
     #[Override]
     public function getExpressionData(): array
     {
-        $values    = [new Identifier($this->name)];
+        $unnamed   = '' === $this->name;
+        $values    = $unnamed ? [] : [new Identifier($this->name)];
+        $spec      = $unnamed ? str_replace('%s(', replace: '(', subject: $this->specification) : $this->specification;
         $specParts = [];
 
         foreach ($this->columns as $i => $column) {
@@ -52,7 +54,7 @@ class Index extends AbstractIndex
             $specParts[] = $specPart;
         }
 
-        $spec = str_replace('...', implode(', ', $specParts), $this->specification);
+        $spec = str_replace('...', implode(', ', $specParts), $spec);
 
         if (null !== $this->type) {
             $spec     .= ' USING %s';
