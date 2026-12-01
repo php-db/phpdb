@@ -39,6 +39,7 @@ use function sprintf;
 #[CoversMethod(InvalidArgumentException::class, 'forNonStringValueKey')]
 #[CoversMethod(InvalidArgumentException::class, 'forReadOnlyConstructorState')]
 #[CoversMethod(InvalidArgumentException::class, 'forSelectWithMergeFlag')]
+#[CoversMethod(InvalidArgumentException::class, 'forTypedExpressionParameter')]
 #[CoversMethod(InvalidArgumentException::class, 'forUnenclosedValuesPlaceholder')]
 #[CoversMethod(InvalidArgumentException::class, 'forUnknownArgumentType')]
 #[CoversMethod(InvalidArgumentException::class, 'forUnquotableIdentifier')]
@@ -172,6 +173,11 @@ final class InvalidArgumentExceptionTest extends TestCase
                 'forSelectWithMergeFlag',
                 [],
                 InvalidArgumentException::SELECT_WITH_MERGE_FLAG,
+            ],
+            'typed expression parameter'     => [
+                'forTypedExpressionParameter',
+                ['a', 'identifier'],
+                InvalidArgumentException::TYPED_EXPRESSION_PARAMETER,
             ],
             'unenclosed values placeholder'  => [
                 'forUnenclosedValuesPlaceholder',
