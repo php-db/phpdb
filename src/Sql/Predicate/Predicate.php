@@ -9,6 +9,7 @@ use PhpDb\Sql\Expression as SqlExpression;
 use PhpDb\Sql\ExpressionInterface;
 use PhpDb\Sql\Predicate\Exception\InvalidArgumentException;
 use PhpDb\Sql\Predicate\Exception\RuntimeException;
+use PhpDb\Sql\Select;
 
 use function func_num_args;
 use function in_array;
@@ -139,10 +140,10 @@ class Predicate extends PredicateSet
      * Create "IN" predicate
      * Utilizes In predicate
      *
-     * @param list<bool|string|float|int|null>|ArgumentInterface $valueSet
+     * @param list<bool|string|float|int|null>|Select|ArgumentInterface $valueSet
      * @return $this Provides a fluent interface
      */
-    public function in(string|ArgumentInterface $identifier, array|ArgumentInterface $valueSet): static
+    public function in(string|ArgumentInterface $identifier, array|Select|ArgumentInterface $valueSet): static
     {
         $this->addPredicate(
             new In($identifier, $valueSet),
@@ -316,10 +317,10 @@ class Predicate extends PredicateSet
      * Create "NOT IN" predicate
      * Utilizes NotIn predicate
      *
-     * @param list<bool|string|float|int|null>|ArgumentInterface $valueSet
+     * @param list<bool|string|float|int|null>|Select|ArgumentInterface $valueSet
      * @return $this Provides a fluent interface
      */
-    public function notIn(string|ArgumentInterface $identifier, array|ArgumentInterface $valueSet): static
+    public function notIn(string|ArgumentInterface $identifier, array|Select|ArgumentInterface $valueSet): static
     {
         $this->addPredicate(
             new NotIn($identifier, $valueSet),
