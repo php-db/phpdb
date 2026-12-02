@@ -310,13 +310,20 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     }
 
     /**
-     * @return list<string>
+     * An empty column list counts as missing: it would delete or update every row in the table.
+     *
+     * @return non-empty-list<string>
      *
      * @throws Exception\RuntimeException
      */
     private function requirePrimaryKeyColumn(): array
     {
-        return $this->primaryKeyColumn ?? throw Exception\RuntimeException::forMissingPrimaryKeyColumn();
+        $primaryKeyColumn = $this->primaryKeyColumn ?? [];
+        if ([] === $primaryKeyColumn) {
+            throw Exception\RuntimeException::forMissingPrimaryKeyColumn();
+        }
+
+        return $primaryKeyColumn;
     }
 
     /** @throws Exception\RuntimeException */

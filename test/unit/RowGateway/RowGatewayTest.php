@@ -43,6 +43,15 @@ final class RowGatewayTest extends TestCase
     }
 
     #[Test]
+    public function constructorWithAnEmptyPrimaryKeyListThrowsInsteadOfTargetingEveryRow(): void
+    {
+        self::expectException(RuntimeException::class);
+        self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_COLUMN);
+
+        new RowGateway([], 'foo', $this->mockAdapter);
+    }
+
+    #[Test]
     public function constructorWithArrayPrimaryKey(): void
     {
         $rowGateway = new RowGateway(['id', 'name'], 'foo', $this->mockAdapter);
