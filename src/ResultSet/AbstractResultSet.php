@@ -121,14 +121,7 @@ abstract class AbstractResultSet implements ResultSetInterface
             $dataSource = $dataSource->getIterator();
         }
 
-        if ($dataSource instanceof Iterator) {
-            return $dataSource;
-        }
-
-        // @codeCoverageIgnoreStart
-        throw InvalidArgumentException::forNonIteratorDataSource($dataSource::class);
-
-        // @codeCoverageIgnoreEnd
+        return $dataSource;
     }
 
     /**

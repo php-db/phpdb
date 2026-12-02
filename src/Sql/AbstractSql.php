@@ -380,7 +380,7 @@ abstract class AbstractSql implements SqlInterface
             if (is_array($joinName)) {
                 $alias    = array_key_first($joinName);
                 $joinAs   = $platform->quoteIdentifier($alias);
-                $joinName = $joinName[$alias] ?? '';
+                $joinName = $joinName[$alias];
             }
 
             $joinName = match (true) {
