@@ -43,6 +43,15 @@ final class RowGatewayTest extends TestCase
     }
 
     #[Test]
+    public function constructorWithAnEmptyPrimaryKeyListThrowsInsteadOfTargetingEveryRow(): void
+    {
+        self::expectException(RuntimeException::class);
+        self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_COLUMN);
+
+        new RowGateway([], 'foo', $this->mockAdapter);
+    }
+
+    #[Test]
     public function constructorWithArrayPrimaryKey(): void
     {
         $rowGateway = new RowGateway(['id', 'name'], 'foo', $this->mockAdapter);
@@ -83,7 +92,9 @@ final class RowGatewayTest extends TestCase
 
         $tableProp = new ReflectionProperty(RowGateway::class, 'table');
         $sqlProp   = new ReflectionProperty(RowGateway::class, 'sql');
+        $pkProp    = new ReflectionProperty(RowGateway::class, 'primaryKeyColumn');
 
+        static::assertSame(['id'], $pkProp->getValue($rowGateway));
         static::assertSame('foo', $tableProp->getValue($rowGateway));
         static::assertInstanceOf(Sql::class, $sqlProp->getValue($rowGateway));
     }

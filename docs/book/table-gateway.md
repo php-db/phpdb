@@ -153,6 +153,12 @@ constructor. The constructor can take features in 3 different forms:
 - as a `FeatureSet` instance
 - as an array of `Feature` instances
 
+A gateway given no features creates an empty `FeatureSet` when it is
+initialized, so `$this->featureSet` is always available to a subclass once
+`initialize()` has run. A feature added to it afterwards, directly or through
+`getFeatureSet()`, works like any other, except that it does not receive the
+initialization events, which have already run.
+
 There are a number of features built-in and shipped with laminas-db:
 
 ### GlobalAdapterFeature
