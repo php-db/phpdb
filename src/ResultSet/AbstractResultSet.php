@@ -213,10 +213,10 @@ abstract class AbstractResultSet implements ResultSetInterface
 
         $this->fieldCount = match (true) {
             $row instanceof Countable => $row->count(),
-            is_array($row)  => count($row),
-            is_object($row) => count(get_mangled_object_vars($row)),
-            null === $row => 0,
-            default => 1,
+            is_array($row)            => count($row),
+            is_object($row)           => count(get_mangled_object_vars($row)),
+            null === $row             => 0,
+            default                   => 1,
         };
 
         return $this->fieldCount;

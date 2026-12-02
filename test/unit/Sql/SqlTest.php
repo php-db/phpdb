@@ -23,6 +23,7 @@ use PhpDb\Sql\Update;
 use PhpDbTest\TestAsset;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -41,6 +42,7 @@ use TypeError;
 #[CoversMethod(Sql::class, 'delete')]
 #[CoversMethod(Sql::class, 'prepareStatementForSqlObject')]
 #[CoversMethod(Sql::class, 'buildSqlString')]
+#[Group('unit')]
 final class SqlTest extends TestCase
 {
     protected MockObject&Adapter $mockAdapter;
@@ -227,6 +229,32 @@ final class SqlTest extends TestCase
             'This Sql object is intended to work with only the table "foo" provided at construction time.',
         );
         $this->sql->select('bar');
+    }
+
+    #[Test]
+    public function selectAcceptsAliasedTableArray(): void
+    {
+        $sql = new Sql($this->mockAdapter);
+
+        static::assertSame(['f' => 'foo'], $sql->select(['f' => 'foo'])->getRawState('table'));
+    }
+
+    #[Test]
+    public function selectRejectsAliasedTableWhenTableIsFixed(): void
+    {
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(
+            'This Sql object is intended to work with only the table "foo" provided at construction time.',
+        );
+        $this->sql->select(['f' => 'foo']);
+    }
+
+    #[Test]
+    public function selectRendersAliasedTable(): void
+    {
+        $sql = new Sql($this->mockAdapter);
+
+        static::assertSame('SELECT "f".* FROM "foo" AS "f"', $sql->buildSqlString($sql->select(['f' => 'foo'])));
     }
 
     #[Test]

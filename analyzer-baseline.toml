@@ -7,6 +7,12 @@ message = 'Return type `int|null` of `PhpDb\ResultSet\AbstractResultSet::count()
 count = 1
 
 [[issues]]
+file = "src/ResultSet/AbstractResultSet.php"
+code = "redundant-condition"
+message = "This condition (type `true`) will always evaluate to true."
+count = 1
+
+[[issues]]
 file = "src/RowGateway/AbstractRowGateway.php"
 code = "less-specific-nested-argument-type"
 message = 'Argument type mismatch for argument #1 of `PhpDb\Sql\Delete::where`: expected `(closure(...mixed): mixed)|PhpDb\Sql\Predicate\PredicateInterface|PhpDb\Sql\Where|array<array-key, PhpDb\Sql\ArgumentInterface|PhpDb\Sql\ExpressionInterface|PhpDb\Sql\Predicate\PredicateInterface|PhpDb\Sql\SqlInterface|list<bool|float|int|null|string>|null|scalar>|string`, but provided type `array<string, mixed>` is less specific.'
@@ -37,6 +43,12 @@ message = 'Argument type mismatch for argument #1 of `PhpDb\Sql\Update::where`: 
 count = 1
 
 [[issues]]
+file = "src/Sql/AbstractSql.php"
+code = "redundant-null-coalesce"
+message = "Redundant null coalesce: left-hand side can never be `null` or undefined."
+count = 1
+
+[[issues]]
 file = "src/Sql/Insert.php"
 code = "missing-return-type"
 message = "Function `__isset` is missing a return type hint."
@@ -46,60 +58,6 @@ count = 1
 file = "src/Sql/Insert.php"
 code = "missing-return-type"
 message = "Function `__unset` is missing a return type hint."
-count = 1
-
-[[issues]]
-file = "src/Sql/Platform/Platform.php"
-code = "class-must-be-final"
-message = 'Class `PhpDb\Sql\Platform\Platform` should be declared `final`.'
-count = 1
-
-[[issues]]
-file = "src/Sql/Platform/Platform.php"
-code = "mixed-array-assignment"
-message = "Unsafe array assignment on type `mixed`."
-count = 1
-
-[[issues]]
-file = "src/Sql/Platform/Platform.php"
-code = "mixed-return-statement"
-message = 'Could not infer a precise return type for function `PhpDb\Sql\Platform\Platform::getDecorators`. Saw type `mixed`.'
-count = 1
-
-[[issues]]
-file = "src/Sql/Platform/Platform.php"
-code = "non-existent-method"
-message = 'Method `getSqlString` does not exist on type `PhpDb\Sql\Platform\PlatformDecoratorInterface`.'
-count = 1
-
-[[issues]]
-file = "src/Sql/Platform/Platform.php"
-code = "non-existent-method"
-message = 'Method `getSqlString` does not exist on type `PhpDb\Sql\PreparableSqlInterface`.'
-count = 1
-
-[[issues]]
-file = "src/Sql/Platform/Platform.php"
-code = "non-existent-method"
-message = 'Method `prepareStatement` does not exist on type `PhpDb\Sql\Platform\PlatformDecoratorInterface`.'
-count = 1
-
-[[issues]]
-file = "src/Sql/Platform/Platform.php"
-code = "non-existent-method"
-message = 'Method `prepareStatement` does not exist on type `PhpDb\Sql\SqlInterface`.'
-count = 1
-
-[[issues]]
-file = "src/Sql/Platform/Platform.php"
-code = "possibly-undefined-string-array-index"
-message = "Possibly undefined array key `string` accessed on `array<array-key, mixed>`."
-count = 1
-
-[[issues]]
-file = "src/Sql/Platform/PlatformDecoratorInterface.php"
-code = "missing-api-or-internal"
-message = 'Interface `PhpDb\Sql\Platform\PlatformDecoratorInterface` is missing an `@api` or `@internal` annotation.'
 count = 1
 
 [[issues]]

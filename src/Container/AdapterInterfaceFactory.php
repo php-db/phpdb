@@ -23,6 +23,12 @@ final class AdapterInterfaceFactory
      * @throws ContainerException If the config service, the adapter configuration or its driver is missing.
      * @throws ContainerExceptionInterface If a dependency cannot be built.
      * @throws NotFoundExceptionInterface If a dependency cannot be resolved.
+     *
+     * Mago reads ServiceManager::get()'s class-string conditional return as `object`
+     * for the 'config' id, which is an array (or null) at runtime.
+     *
+     * @mago-expect analysis:docblock-type-mismatch
+     * @mago-expect analysis:redundant-null-coalesce
      */
     public function __invoke(
         ContainerInterface&ServiceManager $container,

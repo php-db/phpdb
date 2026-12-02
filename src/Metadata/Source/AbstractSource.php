@@ -108,10 +108,11 @@ abstract class AbstractSource implements MetadataInterface
     public function __construct(
         protected AdapterInterface&SchemaAwareInterface $adapter,
     ) {
-        $currentSchema       = $this->adapter->getCurrentSchema();
-        $this->defaultSchema = false !== $currentSchema && '' !== $currentSchema
-            ? $currentSchema
-            : self::DEFAULT_SCHEMA;
+        $currentSchema = $this->adapter->getCurrentSchema();
+        $this->defaultSchema =
+            false !== $currentSchema && '' !== $currentSchema
+                ? $currentSchema
+                : self::DEFAULT_SCHEMA;
     }
 
     /**
@@ -694,7 +695,6 @@ abstract class AbstractSource implements MetadataInterface
      * on every iteration, which does not terminate in useful time on Mago
      * 1.47.5 and later.
      *
-     * @mago-expect analysis:mixed-assignment
      * @mago-expect lint:no-isset
      */
     protected function prepareDataHierarchy(string $type, string ...$keys): void
@@ -706,6 +706,7 @@ abstract class AbstractSource implements MetadataInterface
                 $data[$key] = [];
             }
 
+            /** @var array<array-key, mixed> $data */
             $data = &$data[$key];
         }
     }
