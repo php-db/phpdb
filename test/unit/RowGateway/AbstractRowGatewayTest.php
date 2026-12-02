@@ -125,6 +125,21 @@ final class AbstractRowGatewayTest extends TestCase
     }
 
     #[Test]
+    public function initializeCreatesAnEmptyFeatureSetWhenNoneIsConfigured(): void
+    {
+        $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)->onlyMethods([])->getMock();
+
+        $refRowGateway = new ReflectionObject($rowGateway);
+        $refRowGateway->getProperty('table')->setValue($rowGateway, 'foo');
+        $refRowGateway->getProperty('primaryKeyColumn')->setValue($rowGateway, ['id']);
+        $refRowGateway->getProperty('sql')->setValue($rowGateway, new Sql($this->mockAdapter));
+
+        $rowGateway->populate(['id' => 1, 'name' => 'test'], true);
+
+        static::assertInstanceOf(FeatureSet::class, $refRowGateway->getProperty('featureSet')->getValue($rowGateway));
+    }
+
+    #[Test]
     public function initializeEarlyReturnWhenAlreadyInitialized(): void
     {
         $rowGateway = new RowGateway('id', 'test_table', $this->mockAdapter);
@@ -139,30 +154,6 @@ final class AbstractRowGatewayTest extends TestCase
         $rowGateway->populate(['id' => 2, 'name' => 'bar'], true);
 
         static::assertSame($originalFeatureSet, $featureSetProp->getValue($rowGateway));
-    }
-
-    #[Test]
-    public function initializeLeavesTheFeatureSetUnsetWhenNoneIsConfigured(): void
-    {
-        $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)->onlyMethods([])->getMock();
-
-        $refRowGateway = new ReflectionObject($rowGateway);
-
-        $tableProp = $refRowGateway->getProperty('table');
-        $tableProp->setValue($rowGateway, 'foo');
-
-        $pkProp = $refRowGateway->getProperty('primaryKeyColumn');
-        $pkProp->setValue($rowGateway, ['id']);
-
-        $sqlProp = $refRowGateway->getProperty('sql');
-        $sqlProp->setValue($rowGateway, new Sql($this->mockAdapter));
-
-        $featureSetProp = $refRowGateway->getProperty('featureSet');
-        static::assertNull($featureSetProp->getValue($rowGateway));
-
-        $rowGateway->populate(['id' => 1, 'name' => 'test'], true);
-
-        static::assertNull($featureSetProp->getValue($rowGateway));
     }
 
     #[Test]

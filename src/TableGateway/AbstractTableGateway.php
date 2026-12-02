@@ -160,7 +160,9 @@ abstract class AbstractTableGateway implements TableGatewayInterface
             return;
         }
 
-        $this->featureSet?->setTableGateway($this)->apply(EventFeatureEventsInterface::EVENT_PRE_INITIALIZE, []);
+        $this->featureSet ??= new Feature\FeatureSet();
+        $featureSet       = $this->featureSet;
+        $featureSet->setTableGateway($this)->apply(EventFeatureEventsInterface::EVENT_PRE_INITIALIZE, []);
 
         $adapter = $this->adapter ?? throw Exception\RuntimeException::forMissingAdapter();
         $table   = $this->table ?? throw Exception\RuntimeException::forMissingTable();
@@ -168,7 +170,7 @@ abstract class AbstractTableGateway implements TableGatewayInterface
         $this->resultSetPrototype ??= new ResultSet();
         $this->sql                ??= new Sql($adapter, $table);
 
-        $this->featureSet?->apply(EventFeatureEventsInterface::EVENT_POST_INITIALIZE, []);
+        $featureSet->apply(EventFeatureEventsInterface::EVENT_POST_INITIALIZE, []);
 
         $this->isInitialized = true;
     }

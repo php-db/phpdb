@@ -105,7 +105,9 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
             return;
         }
 
-        $this->featureSet?->setRowGateway($this)->apply('preInitialize', []);
+        $this->featureSet ??= new Feature\FeatureSet();
+        $featureSet       = $this->featureSet;
+        $featureSet->setRowGateway($this)->apply('preInitialize', []);
 
         if (null === $this->table) {
             throw Exception\RuntimeException::forMissingTable();
@@ -114,7 +116,7 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
         $this->requirePrimaryKeyColumn();
         $this->requireSql();
 
-        $this->featureSet?->apply('postInitialize', []);
+        $featureSet->apply('postInitialize', []);
 
         $this->isInitialized = true;
     }

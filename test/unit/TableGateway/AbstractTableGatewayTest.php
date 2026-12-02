@@ -365,6 +365,19 @@ final class AbstractTableGatewayTest extends TestCase
     }
 
     #[Test]
+    public function getFeatureSetCreatesOneWhenAnInitializedSubclassLeftItUnset(): void
+    {
+        $gateway = $this->featurelessGateway();
+        (new ReflectionClass(AbstractTableGateway::class))->getProperty('isInitialized')
+            ->setValue($gateway, true);
+        $feature = new TestTableGatewayFeature();
+
+        $gateway->getFeatureSet()->addFeature($feature);
+
+        static::assertSame($gateway, $feature->receivedTableGateway());
+    }
+
+    #[Test]
     public function getFeatureSetReturnsTheSameCreatedFeatureSetOnEveryCall(): void
     {
         $gateway = $this->featurelessGateway();
@@ -767,6 +780,22 @@ final class AbstractTableGatewayTest extends TestCase
 
     /** @param list<mixed> $arguments */
     #[Test]
+    #[DataProvider('executeHookProvider')]
+    public function operationsCreateAnEmptyFeatureSetWhenNoneIsConfigured(string $method, array $arguments): void
+    {
+        $gateway = $this->featurelessGateway();
+
+        $gateway->{$method}(...$arguments);
+
+        static::assertInstanceOf(
+            FeatureSet::class,
+            (new ReflectionClass(AbstractTableGateway::class))->getProperty('featureSet')
+                ->getValue($gateway),
+        );
+    }
+
+    /** @param list<mixed> $arguments */
+    #[Test]
     #[DataProvider('initializingOperationProvider')]
     public function operationsInitializeTheGatewayFirst(string $method, array $arguments): void
     {
@@ -778,21 +807,6 @@ final class AbstractTableGatewayTest extends TestCase
         $gateway->{$method}(...$arguments);
 
         static::assertTrue($gateway->isInitialized());
-    }
-
-    /** @param list<mixed> $arguments */
-    #[Test]
-    #[DataProvider('executeHookProvider')]
-    public function operationsLeaveTheFeatureSetUnsetWhenNoneIsConfigured(string $method, array $arguments): void
-    {
-        $gateway = $this->featurelessGateway();
-
-        $gateway->{$method}(...$arguments);
-
-        static::assertNull(
-            (new ReflectionClass(AbstractTableGateway::class))->getProperty('featureSet')
-                ->getValue($gateway),
-        );
     }
 
     /** @param list<mixed> $arguments */

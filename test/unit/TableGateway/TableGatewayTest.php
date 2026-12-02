@@ -22,6 +22,8 @@ use PhpDb\TableGateway\Exception\InvalidArgumentException;
 use PhpDb\TableGateway\Feature;
 use PhpDb\TableGateway\Feature\FeatureSet;
 use PhpDb\TableGateway\TableGateway;
+use PhpDbTest\TableGateway\Feature\TestAsset\TestTableGatewayFeature;
+use PhpDbTest\TableGateway\TestAsset\FeatureAddingTableGateway;
 use PhpDbTest\TestAsset\TemporaryResultSet;
 use PhpDbTest\TestAsset\TrustingSql92Platform;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -392,6 +394,16 @@ final class TableGatewayTest extends TestCase
             $tableValue,
             $state['table'],
         );
+    }
+
+    #[Test]
+    public function subclassCanAddAFeatureToItsFeatureSetAfterConstructingWithoutFeatures(): void
+    {
+        $feature = new TestTableGatewayFeature();
+
+        $gateway = new FeatureAddingTableGateway('foo', $this->mockAdapter, $feature);
+
+        static::assertSame($gateway, $feature->receivedTableGateway());
     }
 
     #[Test]
