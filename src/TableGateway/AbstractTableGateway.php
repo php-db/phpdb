@@ -253,9 +253,9 @@ abstract class AbstractTableGateway implements TableGatewayInterface
     }
 
     /**
-     * @param array<string, ColumnValue> $set
-     * @param GatewayWhere|null          $where
-     * @param list<GatewayJoin>|null     $joins
+     * @param array<string, ColumnValue>         $set
+     * @param GatewayWhere|null                  $where
+     * @param array<array-key, GatewayJoin>|null $joins
      *
      * @throws Exception\RuntimeException
      * @throws SqlRuntimeException

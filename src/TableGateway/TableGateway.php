@@ -19,8 +19,8 @@ use function is_array;
 class TableGateway extends AbstractTableGateway
 {
     /**
-     * @param GatewayTable                                                               $table
-     * @param Feature\FeatureSet|Feature\FeatureInterface|list<Feature\FeatureInterface>|null $features
+     * @param GatewayTable                                                                                $table
+     * @param Feature\FeatureSet|Feature\FeatureInterface|array<array-key, Feature\FeatureInterface>|null $features
      *
      * @throws Exception\InvalidArgumentException
      * @throws Exception\RuntimeException
