@@ -10,6 +10,7 @@ use PhpDb\Adapter\Driver\ConnectionInterface;
 use PhpDb\Adapter\Driver\DriverInterface;
 use PhpDb\Adapter\Driver\ResultInterface;
 use PhpDb\Adapter\Driver\StatementInterface;
+use PhpDb\Adapter\ParameterContainer;
 use PhpDb\RowGateway\AbstractRowGateway;
 use PhpDb\RowGateway\Exception\InvalidArgumentException;
 use PhpDb\RowGateway\Exception\RuntimeException;
@@ -18,7 +19,8 @@ use PhpDb\RowGateway\RowGateway;
 use PhpDb\Sql\Select;
 use PhpDb\Sql\Sql;
 use PhpDbTest\TestAsset\TrustingSql92Platform;
-use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\Attributes\Test;
@@ -28,25 +30,12 @@ use PHPUnit\Framework\TestCase;
 use ReflectionException;
 use ReflectionObject;
 
+use function array_shift;
+use function count;
 use function sprintf;
 
 #[IgnoreDeprecations]
-#[CoversMethod(RowGateway::class, 'offsetSet')]
-#[CoversMethod(RowGateway::class, '__set')]
-#[CoversMethod(RowGateway::class, '__isset')]
-#[CoversMethod(RowGateway::class, 'offsetExists')]
-#[CoversMethod(RowGateway::class, '__unset')]
-#[CoversMethod(RowGateway::class, 'offsetUnset')]
-#[CoversMethod(RowGateway::class, 'offsetGet')]
-#[CoversMethod(RowGateway::class, '__get')]
-#[CoversMethod(RowGateway::class, 'save')]
-#[CoversMethod(RowGateway::class, 'delete')]
-#[CoversMethod(RowGateway::class, 'populate')]
-#[CoversMethod(RowGateway::class, 'rowExistsInDatabase')]
-#[CoversMethod(RowGateway::class, 'processPrimaryKeyData')]
-#[CoversMethod(RowGateway::class, 'count')]
-#[CoversMethod(RowGateway::class, 'toArray')]
-#[CoversMethod(RowGateway::class, 'exchangeArray')]
+#[CoversClass(AbstractRowGateway::class)]
 final class AbstractRowGatewayTest extends TestCase
 {
     /** @var Adapter&MockObject */
@@ -57,6 +46,18 @@ final class AbstractRowGatewayTest extends TestCase
 
     /** @var ResultInterface&MockObject */
     protected ResultInterface|MockObject $mockResult;
+
+    /** @var list<array{string, array<string, mixed>}> */
+    private array $executed = [];
+
+    /** @return array<string, array{'delete'|'save'}> */
+    public static function initializingOperationProvider(): array
+    {
+        return [
+            'delete' => ['delete'],
+            'save'   => ['save'],
+        ];
+    }
 
     #[Test]
     public function countsPopulatedColumns(): void
@@ -72,6 +73,65 @@ final class AbstractRowGatewayTest extends TestCase
         $affectedRows          = $this->rowGateway->delete();
         static::assertFalse($this->rowGateway->rowExistsInDatabase());
         static::assertSame(1, $affectedRows);
+    }
+
+    #[Test]
+    public function deleteFiltersByThePrimaryKey(): void
+    {
+        $rowGateway = new RowGateway(['one', 'two'], 'foo', $this->recordingAdapter([]));
+        $rowGateway->populate(['one' => 1, 'two' => 2, 'name' => 'foo'], true);
+
+        $rowGateway->delete();
+
+        static::assertSame(
+            [['DELETE FROM "foo" WHERE "one" = ? AND "two" = ?', ['where1' => 1, 'where2' => 2]]],
+            $this->executed,
+        );
+    }
+
+    #[Test]
+    public function deleteKeepsTheRowInTheDatabaseWhenNoRowWasDeleted(): void
+    {
+        $rowGateway = new RowGateway('id', 'foo', $this->recordingAdapter([], affectedRows: 0));
+        $rowGateway->populate(['id' => 1], true);
+
+        $rowGateway->delete();
+
+        static::assertTrue($rowGateway->rowExistsInDatabase());
+    }
+
+    #[Test]
+    public function deleteMarksTheRowAsNoLongerInTheDatabase(): void
+    {
+        $rowGateway = new RowGateway('id', 'foo', $this->recordingAdapter([]));
+        $rowGateway->populate(['id' => 1], true);
+
+        $rowGateway->delete();
+
+        static::assertFalse($rowGateway->rowExistsInDatabase());
+    }
+
+    #[Test]
+    public function deleteThrowsWhenTheStatementReturnsNoResult(): void
+    {
+        $nullStatement = $this->getMockBuilder(StatementInterface::class)->getMock();
+        $nullStatement->method('execute')->willReturn(null);
+
+        $driver = $this->getMockBuilder(DriverInterface::class)->getMock();
+        $driver->method('createStatement')->willReturn($nullStatement);
+
+        $adapter = $this->getMockBuilder(Adapter::class)
+            ->onlyMethods([])
+            ->setConstructorArgs([$driver, new TrustingSql92Platform()])
+            ->getMock();
+
+        $rowGateway = new RowGateway('id', 'foo', $adapter);
+        $rowGateway->populate(['id' => 1], true);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage(RuntimeException::MISSING_STATEMENT_RESULT);
+
+        $rowGateway->delete();
     }
 
     #[Test]
@@ -92,27 +152,55 @@ final class AbstractRowGatewayTest extends TestCase
     }
 
     #[Test]
-    public function initializeCreatesFeatureSetIfNotSet(): void
+    public function initializeAppliesItsFeatureEventsOnlyOnce(): void
+    {
+        $featureSet = $this->createMock(FeatureSet::class);
+        $featureSet->method('setRowGateway')->willReturnSelf();
+        $featureSet->expects($this->exactly(2))->method('apply');
+        $this->setRowGatewayState(['featureSet' => $featureSet]);
+
+        $this->rowGateway->initialize();
+        $this->rowGateway->initialize();
+    }
+
+    #[Test]
+    public function initializeBindsAndRunsAConfiguredFeatureSet(): void
+    {
+        $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)->onlyMethods([])->getMock();
+        $featureSet = $this->createMock(FeatureSet::class);
+        $featureSet->expects($this->once())->method('setRowGateway')->with($rowGateway)->willReturnSelf();
+
+        $applied = [];
+        $featureSet->expects($this->exactly(2))
+            ->method('apply')
+            ->willReturnCallback(static function (string $method) use (&$applied): void {
+                $applied[] = $method;
+            });
+
+        $refRowGateway = new ReflectionObject($rowGateway);
+        $refRowGateway->getProperty('table')->setValue($rowGateway, 'foo');
+        $refRowGateway->getProperty('primaryKeyColumn')->setValue($rowGateway, ['id']);
+        $refRowGateway->getProperty('sql')->setValue($rowGateway, new Sql($this->mockAdapter));
+        $refRowGateway->getProperty('featureSet')->setValue($rowGateway, $featureSet);
+
+        $rowGateway->initialize();
+
+        static::assertSame(['preInitialize', 'postInitialize'], $applied);
+    }
+
+    #[Test]
+    public function initializeCreatesAnEmptyFeatureSetWhenNoneIsConfigured(): void
     {
         $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)->onlyMethods([])->getMock();
 
         $refRowGateway = new ReflectionObject($rowGateway);
-
-        $tableProp = $refRowGateway->getProperty('table');
-        $tableProp->setValue($rowGateway, 'foo');
-
-        $pkProp = $refRowGateway->getProperty('primaryKeyColumn');
-        $pkProp->setValue($rowGateway, ['id']);
-
-        $sqlProp = $refRowGateway->getProperty('sql');
-        $sqlProp->setValue($rowGateway, new Sql($this->mockAdapter));
-
-        $featureSetProp = $refRowGateway->getProperty('featureSet');
-        static::assertNull($featureSetProp->getValue($rowGateway));
+        $refRowGateway->getProperty('table')->setValue($rowGateway, 'foo');
+        $refRowGateway->getProperty('primaryKeyColumn')->setValue($rowGateway, ['id']);
+        $refRowGateway->getProperty('sql')->setValue($rowGateway, new Sql($this->mockAdapter));
 
         $rowGateway->populate(['id' => 1, 'name' => 'test'], true);
 
-        static::assertInstanceOf(FeatureSet::class, $featureSetProp->getValue($rowGateway));
+        static::assertInstanceOf(FeatureSet::class, $refRowGateway->getProperty('featureSet')->getValue($rowGateway));
     }
 
     #[Test]
@@ -224,9 +312,9 @@ final class AbstractRowGatewayTest extends TestCase
     #[Test]
     public function magicIssetReportsWhetherAColumnIsSet(): void
     {
-        static::assertFalse(isset($this->rowGateway->foo));
+        static::assertFalse($this->rowGateway->__isset('foo'));
         $this->rowGateway->foo = 'bar';
-        static::assertTrue(isset($this->rowGateway->foo));
+        static::assertTrue($this->rowGateway->__isset('foo'));
     }
 
     #[Test]
@@ -250,9 +338,9 @@ final class AbstractRowGatewayTest extends TestCase
     #[Test]
     public function offsetExists(): void
     {
-        static::assertFalse(isset($this->rowGateway['foo']));
+        static::assertFalse($this->rowGateway->offsetExists('foo'));
         $this->rowGateway['foo'] = 'bar';
-        static::assertTrue(isset($this->rowGateway['foo']));
+        static::assertTrue($this->rowGateway->offsetExists('foo'));
     }
 
     #[Test]
@@ -261,6 +349,14 @@ final class AbstractRowGatewayTest extends TestCase
         $this->rowGateway['testColumn'] = 'test';
         static::assertSame('test', $this->rowGateway->testColumn);
         static::assertSame('test', $this->rowGateway['testColumn']);
+    }
+
+    #[Test]
+    public function offsetGetReturnsNullForAnUnknownColumn(): void
+    {
+        $this->rowGateway->populate(['id' => 5], true);
+
+        static::assertNull($this->rowGateway['unknown']);
     }
 
     #[Test]
@@ -279,6 +375,34 @@ final class AbstractRowGatewayTest extends TestCase
         unset($this->rowGateway['foo']);
         static::assertEmpty($this->rowGateway->foo);
         static::assertEmpty($this->rowGateway['foo']);
+    }
+
+    #[Test]
+    #[DataProvider('initializingOperationProvider')]
+    public function operationInitializesTheGatewayBeforeRunningItsStatements(string $operation): void
+    {
+        $statementsBeforeInitializing = null;
+        $featureSet                   = $this->createStub(FeatureSet::class);
+        $featureSet->method('setRowGateway')->willReturnSelf();
+        $featureSet->method('apply')
+            ->willReturnCallback(
+                function (string $method) use (&$statementsBeforeInitializing): void {
+                    if ('preInitialize' === $method) {
+                        $statementsBeforeInitializing = count($this->executed);
+                    }
+                },
+            );
+
+        $this->rowGateway->populate(['id' => 1], true);
+        $this->setRowGatewayState([
+            'featureSet'    => $featureSet,
+            'isInitialized' => false,
+            'sql'           => new Sql($this->recordingAdapter([['id' => 1]])),
+        ]);
+
+        $this->rowGateway->{$operation}();
+
+        static::assertSame(0, $statementsBeforeInitializing);
     }
 
     #[Test]
@@ -367,12 +491,82 @@ final class AbstractRowGatewayTest extends TestCase
     }
 
     #[Test]
+    public function saveInsertReselectsByTheGeneratedPrimaryKey(): void
+    {
+        $rowGateway = new RowGateway('id', 'foo', $this->recordingAdapter([['id' => 42, 'name' => 'foo']], 42));
+        $rowGateway->populate(['name' => 'foo']);
+
+        $rowGateway->save();
+
+        static::assertSame(['SELECT "foo".* FROM "foo" WHERE "id" = ?', ['where1' => 42]], $this->executed[1]);
+    }
+
+    #[Test]
+    public function saveInsertWithoutAGeneratedValueReselectsByTheRowData(): void
+    {
+        $rowGateway = new RowGateway(['one', 'two'], 'foo', $this->recordingAdapter([['one' => 1, 'two' => 2]]));
+        $rowGateway->populate(['one' => 1, 'two' => 2]);
+
+        $rowGateway->save();
+
+        static::assertSame(
+            ['SELECT "foo".* FROM "foo" WHERE "one" = ? AND "two" = ?', ['where1' => 1, 'where2' => 2]],
+            $this->executed[1],
+        );
+    }
+
+    #[Test]
+    public function saveThrowsWhenTheSavedRowCannotBeReadBack(): void
+    {
+        $this->mockResult->expects($this->any())->method('current')->willReturn(false);
+        $this->rowGateway->populate(['id' => 6, 'name' => 'foo'], true);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage(RuntimeException::MISSING_SAVED_ROW);
+
+        $this->rowGateway->save();
+    }
+
+    #[Test]
     public function saveUpdate(): void
     {
         $this->mockResult->expects($this->any())->method('current')->willReturn(['id' => 6, 'name' => 'foo']);
         $this->rowGateway->populate(['id' => 6, 'name' => 'foo'], true);
         $this->rowGateway->save();
         static::assertSame(6, $this->rowGateway['id']);
+    }
+
+    #[Test]
+    public function saveUpdateChangingOneColumnOfACompositeKeyReselectsByTheNewKey(): void
+    {
+        $selectMock = $this->getMockBuilder(Select::class)
+            ->onlyMethods(['where'])
+            ->getMock();
+        $selectMock->expects($this->once())
+            ->method('where')
+            ->with(static::equalTo(['one' => 1, 'two' => 3]))
+            ->willReturn($selectMock);
+
+        $sqlMock = $this->getMockBuilder(Sql::class)
+            ->onlyMethods(['select'])
+            ->setConstructorArgs([$this->mockAdapter])
+            ->getMock();
+        $sqlMock->expects($this->any())
+            ->method('select')
+            ->willReturn($selectMock);
+
+        $this->setRowGatewayState(['primaryKeyColumn' => ['one', 'two'], 'sql' => $sqlMock]);
+
+        $this->mockResult
+            ->expects($this->any())
+            ->method('current')
+            ->willReturn(['one' => 1, 'two' => 3, 'name' => 'foo']);
+
+        $this->rowGateway->populate(['one' => 1, 'two' => 2, 'name' => 'foo'], true);
+        $this->rowGateway->two = 3;
+        $this->rowGateway->save();
+
+        static::assertEquals(['one' => 1, 'two' => 3, 'name' => 'foo'], $this->rowGateway->toArray());
     }
 
     #[Test]
@@ -405,6 +599,40 @@ final class AbstractRowGatewayTest extends TestCase
         $this->rowGateway->id = 7;
         $this->rowGateway->save();
         static::assertEquals(['id' => 7, 'name' => 'fooUpdated'], $this->rowGateway->toArray());
+    }
+
+    #[Test]
+    public function saveUpdateWithMissingCompositeKeyColumnReselectsByTheOldKeyValue(): void
+    {
+        $selectMock = $this->getMockBuilder(Select::class)
+            ->onlyMethods(['where'])
+            ->getMock();
+        $selectMock->expects($this->once())
+            ->method('where')
+            ->with(static::equalTo(['one' => 1, 'two' => 2]))
+            ->willReturn($selectMock);
+
+        $sqlMock = $this->getMockBuilder(Sql::class)
+            ->onlyMethods(['select'])
+            ->setConstructorArgs([$this->mockAdapter])
+            ->getMock();
+        $sqlMock->expects($this->any())
+            ->method('select')
+            ->willReturn($selectMock);
+
+        $this->setRowGatewayState(['primaryKeyColumn' => ['one', 'two'], 'sql' => $sqlMock]);
+
+        $this->mockResult
+            ->expects($this->any())
+            ->method('current')
+            ->willReturn(['one' => 1, 'two' => 2, 'name' => 'bar']);
+
+        $this->rowGateway->populate(['one' => 1, 'two' => 2, 'name' => 'foo'], true);
+        // offsetUnset() nulls the column instead of removing it, so drop the key from the data directly
+        $this->setRowGatewayState(['data' => ['one' => 1, 'name' => 'bar']]);
+        $this->rowGateway->save();
+
+        static::assertEquals(['one' => 1, 'two' => 2, 'name' => 'bar'], $this->rowGateway->toArray());
     }
 
     #[Test]
@@ -462,5 +690,57 @@ final class AbstractRowGatewayTest extends TestCase
             'sql'              => new Sql($this->mockAdapter),
         ];
         $this->setRowGatewayState($rgPropertyValues);
+    }
+
+    /**
+     * Builds an adapter whose statements record their SQL and parameters in $this->executed.
+     *
+     * @param list<array<string, mixed>> $rows rows returned by current(), one per executed statement
+     */
+    private function recordingAdapter(
+        array $rows,
+        int|string|null $generatedValue = null,
+        int $affectedRows = 1,
+    ): Adapter {
+        $driver = $this->createStub(DriverInterface::class);
+        $driver->method('formatParameterName')->willReturn('?');
+        $driver->method('getConnection')->willReturn($this->createStub(ConnectionInterface::class));
+        $driver->method('createStatement')
+            ->willReturnCallback(
+                function () use (&$rows, $generatedValue, $affectedRows): StatementInterface {
+                    $sql        = '';
+                    $parameters = new ParameterContainer();
+                    $result     = $this->createStub(ResultInterface::class);
+                    $result->method('getAffectedRows')->willReturn($affectedRows);
+                    $result->method('getGeneratedValue')->willReturn($generatedValue);
+                    $result->method('current')
+                        ->willReturnCallback(static function () use (&$rows): mixed {
+                            return array_shift($rows) ?? false;
+                        });
+
+                    $statement = $this->createStub(StatementInterface::class);
+                    $statement->method('getParameterContainer')->willReturn($parameters);
+                    $statement->method('setSql')
+                        ->willReturnCallback(
+                            static function (string $value) use (&$sql, $statement): StatementInterface {
+                                $sql = $value;
+
+                                return $statement;
+                            },
+                        );
+                    $statement->method('execute')
+                        ->willReturnCallback(
+                            function () use (&$sql, $parameters, $result): ResultInterface {
+                                $this->executed[] = [$sql, $parameters->getNamedArray()];
+
+                                return $result;
+                            },
+                        );
+
+                    return $statement;
+                },
+            );
+
+        return new Adapter($driver, new TrustingSql92Platform());
     }
 }
