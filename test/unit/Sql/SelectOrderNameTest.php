@@ -59,12 +59,16 @@ final class SelectOrderNameTest extends TestCase
                 '`price`*`x-y` DESC',
             ],
             'identifier quoting off'            => [
-                new TestSql92Platform(quoteIdentifiers: false),
+                new TestSql92Platform(
+                    quoteIdentifiers: false,
+                ),
                 'x-y DESC',
                 'x-y DESC',
             ],
             'identifier quoting off arithmetic' => [
-                new TestSql92Platform(quoteIdentifiers: false),
+                new TestSql92Platform(
+                    quoteIdentifiers: false,
+                ),
                 'price*qty DESC',
                 'price*qty DESC',
             ],
