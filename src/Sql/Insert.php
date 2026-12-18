@@ -17,8 +17,10 @@ use function array_map;
 use function array_values;
 use function count;
 use function implode;
+use function is_array;
 use function is_scalar;
 use function range;
+use function sprintf;
 use function str_replace;
 
 class Insert extends AbstractPreparableSql
@@ -102,6 +104,8 @@ class Insert extends AbstractPreparableSql
             );
         }
 
+        $this->disallowArrayValues($values);
+
         if ($flag === self::VALUES_SET) {
             $this->columns = $this->isAssocativeArray($values)
                 ? $values
@@ -113,6 +117,22 @@ class Insert extends AbstractPreparableSql
         }
 
         return $this;
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     * @throws Exception\InvalidArgumentException
+     */
+    private function disallowArrayValues(array $values): void
+    {
+        foreach ($values as $column => $value) {
+            if (is_array($value)) {
+                throw new Exception\InvalidArgumentException(sprintf(
+                    'Value for column "%s" must be a scalar, null, Expression or Select; array given',
+                    $column
+                ));
+            }
+        }
     }
 
     /**
@@ -158,6 +178,8 @@ class Insert extends AbstractPreparableSql
         if (! $this->columns) {
             throw new Exception\InvalidArgumentException('values or select should be present');
         }
+
+        $this->disallowArrayValues($this->columns);
 
         $columns     = [];
         $values      = [];
@@ -228,6 +250,8 @@ class Insert extends AbstractPreparableSql
      */
     public function __set(string $name, mixed $value): void
     {
+        $this->disallowArrayValues([$name => $value]);
+
         $this->columns[$name] = $value;
     }
 
