@@ -103,7 +103,12 @@ final class Sql92Test extends TestCase
     #[Test]
     public function getQuoteIdentifierSymbolReturnsTheOpeningQuote(): void
     {
-        static::assertSame('[', (new TestPlatform(quoteIdentifier: ['[', ']']))->getQuoteIdentifierSymbol());
+        static::assertSame(
+            '[',
+            (new TestPlatform(
+                quoteIdentifier: ['[', ']'],
+            ))->getQuoteIdentifierSymbol(),
+        );
     }
 
     #[Test]
@@ -173,7 +178,9 @@ final class Sql92Test extends TestCase
     #[Test]
     public function quoteIdentifierInFragmentReplacesTheOpeningQuoteInEachPart(): void
     {
-        $platform = new TestPlatform(quoteIdentifier: ['$', '#']);
+        $platform = new TestPlatform(
+            quoteIdentifier: ['$', '#'],
+        );
 
         static::assertSame('$a""b#.$c#', $platform->quoteIdentifierInFragment('a$b.c'));
     }
@@ -181,7 +188,9 @@ final class Sql92Test extends TestCase
     #[Test]
     public function quoteIdentifierInFragmentReturnsUnquotedWhenQuotingDisabled(): void
     {
-        $platform = new TestSql92Platform(quoteIdentifiers: false);
+        $platform = new TestSql92Platform(
+            quoteIdentifiers: false,
+        );
 
         static::assertSame('foo.bar', $platform->quoteIdentifierInFragment('foo.bar'));
     }
@@ -189,7 +198,9 @@ final class Sql92Test extends TestCase
     #[Test]
     public function quoteIdentifierReturnsUnquotedWhenQuotingDisabled(): void
     {
-        $platform = new TestSql92Platform(quoteIdentifiers: false);
+        $platform = new TestSql92Platform(
+            quoteIdentifiers: false,
+        );
 
         static::assertSame('test', $platform->quoteIdentifier('test'));
     }
@@ -197,7 +208,9 @@ final class Sql92Test extends TestCase
     #[Test]
     public function quoteIdentifierWrapsInTheOpeningAndClosingQuotesAndReplacesTheOpeningQuote(): void
     {
-        $platform = new TestPlatform(quoteIdentifier: ['[', ']']);
+        $platform = new TestPlatform(
+            quoteIdentifier: ['[', ']'],
+        );
 
         static::assertSame('[a""b]c]', $platform->quoteIdentifier('a[b]c'));
     }
@@ -222,7 +235,9 @@ final class Sql92Test extends TestCase
     #[Test]
     public function quoteValueEscapesSpecialCharacters(): void
     {
-        $platform = new TestSql92Platform(driver: $this->createStub(DriverInterface::class));
+        $platform = new TestSql92Platform(
+            driver: $this->createStub(DriverInterface::class),
+        );
 
         $quoted = $platform->quoteValue("test'value");
 

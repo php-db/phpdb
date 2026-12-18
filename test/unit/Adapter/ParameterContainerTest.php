@@ -52,8 +52,18 @@ final class ParameterContainerTest extends TestCase
     public static function arrayAccessNamedOffsetProvider(): array
     {
         return [
-            'offsetExists' => [static fn(ParameterContainer $c): bool => $c->offsetExists(offset: 'foo'), true],
-            'offsetGet'    => [static fn(ParameterContainer $c): mixed => $c->offsetGet(offset: 'foo'), 'bar'],
+            'offsetExists' => [
+                static fn(ParameterContainer $c): bool => $c->offsetExists(
+                    offset: 'foo',
+                ),
+                true,
+            ],
+            'offsetGet'    => [
+                static fn(ParameterContainer $c): mixed => $c->offsetGet(
+                    offset: 'foo',
+                ),
+                'bar',
+            ],
             'offsetSet'    => [
                 static function (ParameterContainer $c): mixed {
                     $c->offsetSet(
@@ -67,7 +77,9 @@ final class ParameterContainerTest extends TestCase
             ],
             'offsetUnset'  => [
                 static function (ParameterContainer $c): bool {
-                    $c->offsetUnset(offset: 'foo');
+                    $c->offsetUnset(
+                        offset: 'foo',
+                    );
 
                     return $c->offsetExists('foo');
                 },
