@@ -28,11 +28,14 @@ use PhpDb\Sql\Update;
 use PhpDb\Sql\Where;
 use PhpDbTest\AdapterTestTrait;
 use PhpDbTest\DeprecatedAssertionsTrait;
+use PhpDbTest\TestAsset\ArrayColumnValueProvider;
+use PhpDbTest\TestAsset\RawValueUpdate;
 use PhpDbTest\TestAsset\TrustingSql92Platform;
 use PhpDbTest\TestAsset\UpdateIgnore;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\RequiresPhp;
@@ -41,6 +44,8 @@ use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use ReflectionException;
 use TypeError;
+
+use function sprintf;
 
 #[IgnoreDeprecations]
 #[RequiresPhp('<= 8.6')]
@@ -57,6 +62,7 @@ use TypeError;
 #[CoversMethod(Update::class, 'join')]
 #[CoversMethod(Update::class, 'processUpdate')]
 #[CoversMethod(Update::class, 'processSet')]
+#[CoversMethod(Update::class, 'assertNotArrayValue')]
 #[CoversMethod(Update::class, 'processWhere')]
 #[CoversMethod(Update::class, 'processJoins')]
 #[CoversMethod(AbstractPreparableSql::class, 'unaliasTable')]
@@ -223,6 +229,19 @@ final class UpdateTest extends TestCase
             'UPDATE "sch"."foo" SET "bar" = \'\', "boo" = \'test\', "bam" = \'1\' WHERE x = y',
             $this->update->getSqlString(new TrustingSql92Platform()),
         );
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[Test]
+    #[DataProviderExternal(ArrayColumnValueProvider::class, 'arrayValues')]
+    public function getSqlStringRejectsArrayValueAssignedBySubclass(array $value): void
+    {
+        $update = new RawValueUpdate('users');
+        $update->assignRaw('role', $value);
+
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(InvalidArgumentException::ARRAY_COLUMN_VALUE, 'role'));
+        $update->getSqlString(new TrustingSql92Platform());
     }
 
     /**
@@ -408,6 +427,28 @@ final class UpdateTest extends TestCase
         $this->update->prepareStatement($mockAdapter, $mockStatement);
     }
 
+    /** @param array<array-key, mixed> $value */
+    #[Test]
+    #[DataProviderExternal(ArrayColumnValueProvider::class, 'arrayValues')]
+    public function prepareStatementRejectsArrayValueAssignedBySubclass(array $value): void
+    {
+        $driver = $this->createStub(DriverInterface::class);
+        $driver->method('getPrepareType')->willReturn('positional');
+        $driver->method('formatParameterName')->willReturn('?');
+
+        $statement = $this->createMock(StatementInterface::class);
+        $statement->method('getParameterContainer')->willReturn(new ParameterContainer());
+        $statement->expects($this->never())->method('setSql');
+
+        $sql = new RawValueUpdate('users');
+        $sql->set(['name' => 'alice']);
+        $sql->assignRaw('role', $value);
+
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(InvalidArgumentException::ARRAY_COLUMN_VALUE, 'role'));
+        $sql->prepareStatement($this->createMockAdapter($driver), $statement);
+    }
+
     #[Test]
     public function processSetWithPdoDriverUsesDriverColumnQuoting(): void
     {
@@ -448,6 +489,16 @@ final class UpdateTest extends TestCase
     {
         $this->update->set(['foo' => 'bar']);
         static::assertEquals(['foo' => 'bar'], $this->update->getRawState('set'));
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[Test]
+    #[DataProviderExternal(ArrayColumnValueProvider::class, 'arrayValues')]
+    public function setRejectsArrayValue(array $value): void
+    {
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(InvalidArgumentException::ARRAY_COLUMN_VALUE, 'role'));
+        $this->update->table('users')->set(['name' => 'alice', 'role' => $value]);
     }
 
     #[Test]

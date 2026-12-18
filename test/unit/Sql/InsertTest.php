@@ -18,11 +18,14 @@ use PhpDb\Sql\Select;
 use PhpDb\Sql\TableIdentifier;
 use PhpDbTest\AdapterTestTrait;
 use PhpDbTest\DeprecatedAssertionsTrait;
+use PhpDbTest\TestAsset\ArrayColumnValueProvider;
+use PhpDbTest\TestAsset\RawValueInsert;
 use PhpDbTest\TestAsset\Replace;
 use PhpDbTest\TestAsset\TrustingSql92Platform;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\RequiresPhp;
@@ -46,6 +49,7 @@ use function sprintf;
 #[CoversMethod(Insert::class, 'prepareStatement')]
 #[CoversMethod(Insert::class, 'getSqlString')]
 #[CoversMethod(Insert::class, '__set')]
+#[CoversMethod(Insert::class, 'assertNoArrayValues')]
 #[CoversMethod(Insert::class, '__unset')]
 #[CoversMethod(Insert::class, '__isset')]
 #[CoversMethod(Insert::class, '__get')]
@@ -122,6 +126,19 @@ final class InsertTest extends TestCase
             'INSERT INTO "foo" ("col1", "col2") SELECT "bar".* FROM "bar"',
             $this->insert->getSqlString(new TrustingSql92Platform()),
         );
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[Test]
+    #[DataProviderExternal(ArrayColumnValueProvider::class, 'arrayValues')]
+    public function getSqlStringRejectsArrayValueAssignedBySubclass(array $value): void
+    {
+        $insert = new RawValueInsert('users');
+        $insert->assignRaw('role', $value);
+
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(InvalidArgumentException::ARRAY_COLUMN_VALUE, 'role'));
+        $insert->getSqlString(new TrustingSql92Platform());
     }
 
     /**
@@ -217,6 +234,16 @@ final class InsertTest extends TestCase
         static::assertEquals(['bar'], $this->insert->getRawState('values'));
     }
 
+    /** @param array<array-key, mixed> $value */
+    #[Test]
+    #[DataProviderExternal(ArrayColumnValueProvider::class, 'arrayValues')]
+    public function magicSetRejectsArrayValue(array $value): void
+    {
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(InvalidArgumentException::ARRAY_COLUMN_VALUE, 'role'));
+        $this->insert->role = $value;
+    }
+
     #[Test]
     public function magicUnsetRemovesColumnAndValue(): void
     {
@@ -305,6 +332,28 @@ final class InsertTest extends TestCase
         $result = $this->insert->prepareStatement($mockAdapter, $mockStatement);
 
         static::assertSame($mockStatement, $result);
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[Test]
+    #[DataProviderExternal(ArrayColumnValueProvider::class, 'arrayValues')]
+    public function prepareStatementRejectsArrayValueAssignedBySubclass(array $value): void
+    {
+        $driver = $this->createStub(DriverInterface::class);
+        $driver->method('getPrepareType')->willReturn('positional');
+        $driver->method('formatParameterName')->willReturn('?');
+
+        $statement = $this->createMock(StatementInterface::class);
+        $statement->method('getParameterContainer')->willReturn(new ParameterContainer());
+        $statement->expects($this->never())->method('setSql');
+
+        $sql = new RawValueInsert('users');
+        $sql->values(['name' => 'alice']);
+        $sql->assignRaw('role', $value);
+
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(InvalidArgumentException::ARRAY_COLUMN_VALUE, 'role'));
+        $sql->prepareStatement($this->createMockAdapter($driver), $statement);
     }
 
     #[Test]
@@ -473,6 +522,28 @@ final class InsertTest extends TestCase
             'INSERT INTO "foo" ("bar", "boo", "bam", "qux") VALUES (\'baz\', NOW(), NULL, \'100\')',
             $this->insert->getSqlString(new TrustingSql92Platform()),
         );
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[Test]
+    #[DataProviderExternal(ArrayColumnValueProvider::class, 'arrayValues')]
+    public function valuesRejectsArrayValue(array $value): void
+    {
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(InvalidArgumentException::ARRAY_COLUMN_VALUE, 'role'));
+        $this->insert->into('users')->values(['name' => 'alice', 'role' => $value]);
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[Test]
+    #[DataProviderExternal(ArrayColumnValueProvider::class, 'arrayValues')]
+    public function valuesRejectsArrayValueWithMergeFlag(array $value): void
+    {
+        $this->insert->into('users')->values(['name' => 'alice']);
+
+        self::expectException(InvalidArgumentException::class);
+        self::expectExceptionMessage(sprintf(InvalidArgumentException::ARRAY_COLUMN_VALUE, 'role'));
+        $this->insert->values(['role' => $value], Insert::VALUES_MERGE);
     }
 
     #[Test]

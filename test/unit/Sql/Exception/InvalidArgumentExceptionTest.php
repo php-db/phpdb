@@ -17,6 +17,7 @@ use function sprintf;
 
 #[Group('unit')]
 #[CoversMethod(InvalidArgumentException::class, 'forAlreadyCombined')]
+#[CoversMethod(InvalidArgumentException::class, 'forArrayColumnValue')]
 #[CoversMethod(InvalidArgumentException::class, 'forEmptyCheckExpression')]
 #[CoversMethod(InvalidArgumentException::class, 'forInvalidColumnLength')]
 #[CoversMethod(InvalidArgumentException::class, 'forMissingColumnLength')]
@@ -88,6 +89,11 @@ final class InvalidArgumentExceptionTest extends TestCase
                 'forAlreadyCombined',
                 [],
                 InvalidArgumentException::ALREADY_COMBINED,
+            ],
+            'array column value'             => [
+                'forArrayColumnValue',
+                ['role'],
+                InvalidArgumentException::ARRAY_COLUMN_VALUE,
             ],
             'empty expression'               => [
                 'forEmptyExpression',
