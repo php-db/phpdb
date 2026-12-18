@@ -17,6 +17,7 @@ use function array_keys;
 use function array_map;
 use function explode;
 use function implode;
+use function is_array;
 use function is_numeric;
 use function is_scalar;
 use function is_string;
@@ -136,6 +137,8 @@ class Update extends AbstractPreparableSql
                 throw Exception\InvalidArgumentException::forNonStringValueKey();
             }
 
+            $this->assertNotArrayValue($k, $v);
+
             $set->insert($k, $v, $priority);
         }
 
@@ -217,6 +220,8 @@ class Update extends AbstractPreparableSql
                 continue;
             }
 
+            $this->assertNotArrayValue($column, $value);
+
             $setSql[] =
                 $prefix
                 . $this->resolveColumnValue(
@@ -263,6 +268,16 @@ class Update extends AbstractPreparableSql
             static::SPECIFICATION_WHERE,
             $this->processExpression($this->where, $platform, $driver, $parameterContainer, 'where'),
         );
+    }
+
+    /**
+     * @throws Exception\InvalidArgumentException
+     */
+    private function assertNotArrayValue(string $column, mixed $value): void
+    {
+        if (is_array($value)) {
+            throw Exception\InvalidArgumentException::forArrayColumnValue($column);
+        }
     }
 
     private function getJoins(): Join

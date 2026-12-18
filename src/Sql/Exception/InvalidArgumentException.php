@@ -18,6 +18,10 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
         'This Select object is already combined'
             . ' and cannot be combined with multiple Selects objects';
 
+    final public const string ARRAY_COLUMN_VALUE =
+        'Value for column "%s" must be a scalar, null, Expression or Select;'
+            . ' array given';
+
     final public const string EMPTY_CHECK_EXPRESSION =
         'Check constraint expression must not be'
             . ' an empty string.';
@@ -98,6 +102,11 @@ class InvalidArgumentException extends Exception\InvalidArgumentException
     public static function forAlreadyCombined(): self
     {
         return new self(self::ALREADY_COMBINED);
+    }
+
+    public static function forArrayColumnValue(string $column): self
+    {
+        return new self(sprintf(self::ARRAY_COLUMN_VALUE, $column));
     }
 
     public static function forEmptyCheckExpression(): self

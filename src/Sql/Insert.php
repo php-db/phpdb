@@ -10,13 +10,16 @@ use PhpDb\Adapter\ParameterContainer;
 use PhpDb\Adapter\Platform\PlatformInterface;
 
 use function array_combine;
+use function array_filter;
 use function array_flip;
 use function array_key_exists;
+use function array_key_first;
 use function array_keys;
 use function array_map;
 use function array_values;
 use function count;
 use function implode;
+use function is_array;
 use function is_scalar;
 use function range;
 use function strval;
@@ -143,6 +146,8 @@ class Insert extends AbstractPreparableSql
             throw Exception\InvalidArgumentException::forValuesWithMergeFlag();
         }
 
+        $this->assertNoArrayValues($values);
+
         if (self::VALUES_SET === $flag) {
             $this->columns = $this->isAssocativeArray($values)
                 ? $values
@@ -195,6 +200,8 @@ class Insert extends AbstractPreparableSql
                 continue;
             }
 
+            $this->assertNoArrayValues([$column => $value]);
+
             $values[] = $this->resolveColumnValue(
                 $value,
                 $platform,
@@ -236,6 +243,18 @@ class Insert extends AbstractPreparableSql
             $columns ? "({$columns})" : '',
             $selectSql,
         );
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     * @throws Exception\InvalidArgumentException
+     */
+    private function assertNoArrayValues(array $values): void
+    {
+        $column = array_key_first(array_filter($values, is_array(...)));
+        if (null !== $column) {
+            throw Exception\InvalidArgumentException::forArrayColumnValue((string) $column);
+        }
     }
 
     /**
@@ -286,6 +305,8 @@ class Insert extends AbstractPreparableSql
      */
     public function __set(string $name, mixed $value): void
     {
+        $this->assertNoArrayValues([$name => $value]);
+
         $this->columns[$name] = $value;
     }
 
