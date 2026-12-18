@@ -17,9 +17,11 @@ use PhpDb\Sql\Where;
 
 use function array_key_exists;
 use function implode;
+use function is_array;
 use function is_numeric;
 use function is_scalar;
 use function is_string;
+use function sprintf;
 use function str_replace;
 use function strtolower;
 
@@ -125,10 +127,24 @@ class Update extends AbstractPreparableSql
                 throw new Exception\InvalidArgumentException('set() expects a string for the value key');
             }
 
+            $this->disallowArrayValue($k, $v);
             $set->insert($k, $v, $priority);
         }
 
         return $this;
+    }
+
+    /**
+     * @throws Exception\InvalidArgumentException
+     */
+    private function disallowArrayValue(string $column, mixed $value): void
+    {
+        if (is_array($value)) {
+            throw new Exception\InvalidArgumentException(sprintf(
+                'Value for column "%s" must be a scalar, null, Expression or Select; array given',
+                $column
+            ));
+        }
     }
 
     /**
@@ -195,6 +211,8 @@ class Update extends AbstractPreparableSql
         $isPdoDriver = $driver instanceof PdoDriverInterface;
 
         foreach ($this->getSet() as $column => $value) {
+            $this->disallowArrayValue($column, $value);
+
             $prefix  = $this->resolveColumnValue(
                 [
                     'column'       => $column,
