@@ -16,10 +16,12 @@ use PhpDb\Sql\Select;
 use PhpDb\Sql\TableIdentifier;
 use PhpDbTest\AdapterTestTrait;
 use PhpDbTest\DeprecatedAssertionsTrait;
+use PhpDbTest\TestAsset\ArrayColumnValues;
 use PhpDbTest\TestAsset\Replace;
 use PhpDbTest\TestAsset\TrustingSql92Platform;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\RequiresPhp;
@@ -33,6 +35,7 @@ use TypeError;
 #[CoversMethod(Insert::class, 'into')]
 #[CoversMethod(Insert::class, 'columns')]
 #[CoversMethod(Insert::class, 'values')]
+#[CoversMethod(Insert::class, 'disallowArrayValues')]
 #[CoversMethod(Insert::class, 'select')]
 #[CoversMethod(Insert::class, 'getRawState')]
 #[CoversMethod(Insert::class, 'processInsert')]
@@ -439,5 +442,52 @@ final class InsertTest extends TestCase
         $result = $this->insert->prepareStatement($mockAdapter, $mockStatement);
 
         self::assertSame($mockStatement, $result);
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[DataProviderExternal(ArrayColumnValues::class, 'provide')]
+    public function testValuesRejectsArrayValue(array $value): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Value for column "role" must be a scalar');
+        $this->insert->values(['name' => 'alice', 'role' => $value]);
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[DataProviderExternal(ArrayColumnValues::class, 'provide')]
+    public function testValuesRejectsArrayValueWhenMerging(array $value): void
+    {
+        $this->insert->values(['name' => 'alice']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Value for column "role" must be a scalar');
+        $this->insert->values(['role' => $value], Insert::VALUES_MERGE);
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[DataProviderExternal(ArrayColumnValues::class, 'provide')]
+    public function testMagicSetRejectsArrayValue(array $value): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Value for column "role" must be a scalar');
+        $this->insert->__set('role', $value);
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[DataProviderExternal(ArrayColumnValues::class, 'provide')]
+    public function testGetSqlStringRejectsArrayValueAssignedBySubclass(array $value): void
+    {
+        $insert = new class ('users') extends Insert {
+            /** @param array<array-key, mixed> $value */
+            public function assignRole(array $value): void
+            {
+                $this->columns['role'] = $value;
+            }
+        };
+        $insert->assignRole($value);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Value for column "role" must be a scalar');
+        $insert->getSqlString(new TrustingSql92Platform());
     }
 }

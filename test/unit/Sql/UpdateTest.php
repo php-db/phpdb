@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpDbTest\Sql;
 
+use Laminas\Stdlib\PriorityList;
 use Override;
 use PhpDb\Adapter\Driver\DriverInterface;
 use PhpDb\Adapter\Driver\StatementInterface;
@@ -25,10 +26,12 @@ use PhpDb\Sql\Update;
 use PhpDb\Sql\Where;
 use PhpDbTest\AdapterTestTrait;
 use PhpDbTest\DeprecatedAssertionsTrait;
+use PhpDbTest\TestAsset\ArrayColumnValues;
 use PhpDbTest\TestAsset\TrustingSql92Platform;
 use PhpDbTest\TestAsset\UpdateIgnore;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\RequiresPhp;
@@ -43,6 +46,7 @@ use TypeError;
 #[CoversMethod(Update::class, 'table')]
 #[CoversMethod(Update::class, '__construct')]
 #[CoversMethod(Update::class, 'set')]
+#[CoversMethod(Update::class, 'disallowArrayValue')]
 #[CoversMethod(Update::class, 'where')]
 #[CoversMethod(Update::class, 'getRawState')]
 #[CoversMethod(Update::class, 'prepareStatement')]
@@ -505,5 +509,33 @@ final class UpdateTest extends TestCase
         $where = $this->update->getRawState('where');
         self::assertInstanceOf(Where::class, $where);
         self::assertEquals(1, $where->count());
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[DataProviderExternal(ArrayColumnValues::class, 'provide')]
+    public function testSetRejectsArrayValue(array $value): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Value for column "role" must be a scalar');
+        $this->update->set(['name' => 'alice', 'role' => $value]);
+    }
+
+    /** @param array<array-key, mixed> $value */
+    #[DataProviderExternal(ArrayColumnValues::class, 'provide')]
+    public function testGetSqlStringRejectsArrayValueAssignedBySubclass(array $value): void
+    {
+        $update = new class ('users') extends Update {
+            /** @param array<array-key, mixed> $value */
+            public function assignRole(array $value): void
+            {
+                $this->set ??= new PriorityList();
+                $this->set->insert('role', $value);
+            }
+        };
+        $update->assignRole($value);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Value for column "role" must be a scalar');
+        $update->getSqlString(new TrustingSql92Platform());
     }
 }
