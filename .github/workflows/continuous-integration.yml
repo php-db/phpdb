@@ -9,7 +9,7 @@ jobs:
     uses: php-db/phpdb-qa-tools/.github/workflows/continuous-integration.yml@0.1.x
     secrets: inherit
     with:
-      php-versions: '["8.3", "8.4", "8.5"]'
+      php-versions: '["8.3", "8.4", "8.5", "8.6"]'
       run-integration: false
       coverage-php-version: "8.4"
       enable-codecov: true
