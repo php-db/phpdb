@@ -199,7 +199,9 @@ final class AdapterTest extends TestCase
 
         $functions = $this->adapter->getHelpers($helper);
 
-        static::assertSame('"test"', $functions[0](value: 'test'));
+        static::assertSame('"test"', $functions[0](
+            value: 'test',
+        ));
     }
 
     #[Test]
