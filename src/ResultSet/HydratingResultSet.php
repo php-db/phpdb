@@ -26,10 +26,17 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
      */
     protected const bool HOLDS_MAPPED_ROWS = true;
 
+    private HydratorInterface $hydrator;
+
+    private object $rowPrototype;
+
     public function __construct(
-        private ?HydratorInterface $hydrator = null,
-        private ?object $rowPrototype = null,
-    ) {}
+        ?HydratorInterface $hydrator = null,
+        ?object $rowPrototype = null,
+    ) {
+        $this->hydrator     = $hydrator ?? new ArraySerializableHydrator();
+        $this->rowPrototype = $rowPrototype ?? new ArrayObject();
+    }
 
     /**
      * Iterator: get current item
@@ -48,7 +55,7 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
      */
     final public function getHydrator(): HydratorInterface
     {
-        return $this->hydrator ??= new ArraySerializableHydrator();
+        return $this->hydrator;
     }
 
     /** @deprecated use getRowPrototype() */
@@ -61,7 +68,7 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
     #[Override]
     final public function getRowPrototype(): object
     {
-        return $this->rowPrototype ??= new ArrayObject();
+        return $this->rowPrototype;
     }
 
     /**
@@ -116,11 +123,6 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
     {
         $data = is_array($row) ? $row : $this->getArrayData($row);
 
-        $this->rowPrototype ??= new ArrayObject();
-        $prototype          = clone $this->rowPrototype;
-
-        $this->hydrator ??= new ArraySerializableHydrator();
-
-        return $this->hydrator->hydrate($data, $prototype);
+        return $this->hydrator->hydrate($data, clone $this->rowPrototype);
     }
 }
