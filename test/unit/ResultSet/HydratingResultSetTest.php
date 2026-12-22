@@ -275,44 +275,6 @@ final class HydratingResultSetTest extends TestCase
         static::assertSame($prototype, $hydratingRs->getRowPrototype());
     }
 
-    #[Test]
-    public function subclassGettersDecideHowRowsAreHydrated(): void
-    {
-        $hydratingRs = new class extends HydratingResultSet {
-            public int $hydratorCalls = 0;
-
-            #[Override]
-            public function getHydrator(): ClassMethodsHydrator
-            {
-                $this->hydratorCalls++;
-
-                return new ClassMethodsHydrator();
-            }
-
-            #[Override]
-            public function getRowPrototype(): object
-            {
-                return new class {
-                    public ?int $id = null;
-
-                    public function setId(int $id): void
-                    {
-                        $this->id = $id * 10;
-                    }
-                };
-            }
-        };
-        $hydratingRs->initialize(new ArrayIterator([['id' => 1], ['id' => 2]]));
-
-        $ids = [];
-        foreach ($hydratingRs as $row) {
-            $ids[] = $row->id;
-        }
-
-        static::assertSame([10, 20], $ids);
-        static::assertSame(1, $hydratingRs->hydratorCalls, 'getHydrator() is asked once per data source, not per row');
-    }
-
     /**
      * @throws Exception
      * @todo Implement testToArray().

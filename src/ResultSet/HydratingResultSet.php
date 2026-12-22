@@ -26,14 +26,6 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
      */
     protected const bool HOLDS_MAPPED_ROWS = true;
 
-    /**
-     * getHydrator() and getRowPrototype(), asked on the first row rather than on every
-     * row, and asked again after setHydrator() or setRowPrototype().
-     */
-    private ?HydratorInterface $resolvedHydrator = null;
-
-    private ?object $resolvedRowPrototype = null;
-
     public function __construct(
         private ?HydratorInterface $hydrator = null,
         private ?object $rowPrototype = null,
@@ -54,7 +46,7 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
     /**
      * Get the hydrator to use for each row object
      */
-    public function getHydrator(): HydratorInterface
+    final public function getHydrator(): HydratorInterface
     {
         return $this->hydrator ??= new ArraySerializableHydrator();
     }
@@ -67,7 +59,7 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
 
     /** {@inheritDoc} */
     #[Override]
-    public function getRowPrototype(): object
+    final public function getRowPrototype(): object
     {
         return $this->rowPrototype ??= new ArrayObject();
     }
@@ -77,8 +69,7 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
      */
     public function setHydrator(HydratorInterface $hydrator): ResultSetInterface
     {
-        $this->hydrator         = $hydrator;
-        $this->resolvedHydrator = null;
+        $this->hydrator = $hydrator;
         return $this;
     }
 
@@ -93,8 +84,7 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
     public function setRowPrototype(
         object $rowPrototype,
     ): ResultSetInterface&HydratingResultSetInterface {
-        $this->rowPrototype         = $rowPrototype;
-        $this->resolvedRowPrototype = null;
+        $this->rowPrototype = $rowPrototype;
         return $this;
     }
 
@@ -126,11 +116,11 @@ class HydratingResultSet extends AbstractResultSet implements HydratingResultSet
     {
         $data = is_array($row) ? $row : $this->getArrayData($row);
 
-        $this->resolvedRowPrototype ??= $this->getRowPrototype();
-        $prototype                  = clone $this->resolvedRowPrototype;
+        $this->rowPrototype ??= new ArrayObject();
+        $prototype          = clone $this->rowPrototype;
 
-        $this->resolvedHydrator ??= $this->getHydrator();
+        $this->hydrator ??= new ArraySerializableHydrator();
 
-        return $this->resolvedHydrator->hydrate($data, $prototype);
+        return $this->hydrator->hydrate($data, $prototype);
     }
 }

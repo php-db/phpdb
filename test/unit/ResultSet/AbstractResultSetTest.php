@@ -43,7 +43,6 @@ use function iterator_to_array;
 #[CoversMethod(AbstractResultSet::class, 'valid')]
 #[CoversMethod(AbstractResultSet::class, 'rewind')]
 #[CoversMethod(AbstractResultSet::class, 'count')]
-#[CoversMethod(AbstractResultSet::class, 'resetResolvedConfiguration')]
 final class AbstractResultSetTest extends TestCase
 {
     protected AbstractResultSet $resultSet;

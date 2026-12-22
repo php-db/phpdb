@@ -89,7 +89,6 @@ abstract class AbstractResultSet implements ResultSetInterface
     public function count(): ?int;
 
     abstract protected function mapRow(mixed $row): mixed;
-    protected function resetResolvedConfiguration(): void;
 }
 ```
 
@@ -98,9 +97,7 @@ concrete result set declares `current()` with its own row type and implements it
 returning `$this->currentRow()`, which serves the row from the buffer or the data source
 and passes it through `mapRow()` to give it that shape. A custom result set implements
 `current()`, `mapRow()` and `toArray()`. It can redeclare `HOLDS_MAPPED_ROWS` as `true`
-to hand out the same row objects on every buffered pass, and override
-`resetResolvedConfiguration()` to forget anything it cached when `initialize()` is given
-a new data source.
+to hand out the same row objects on every buffered pass.
 
 ## HydratingResultSet
 

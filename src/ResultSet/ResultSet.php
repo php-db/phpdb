@@ -31,12 +31,6 @@ class ResultSet extends AbstractResultSet implements ArrayObjectResultSetInterfa
      */
     private readonly bool $fillsRowPrototype;
 
-    /**
-     * getRowPrototype(), asked once per data source rather than once per row, so that a
-     * subclass overriding the getter is honoured without a method call on every row.
-     */
-    private ?ArrayObject $resolvedRowPrototype = null;
-
     public function __construct(
         ResultSetReturnType|string $returnType = ResultSetReturnType::ArrayObject,
         private ArrayObject $rowPrototype = new ArrayObject(
@@ -83,7 +77,7 @@ class ResultSet extends AbstractResultSet implements ArrayObjectResultSetInterfa
 
     /** {@inheritDoc} */
     #[Override]
-    public function getRowPrototype(): ArrayObject
+    final public function getRowPrototype(): ArrayObject
     {
         return $this->rowPrototype;
     }
@@ -104,8 +98,7 @@ class ResultSet extends AbstractResultSet implements ArrayObjectResultSetInterfa
     public function setRowPrototype(
         ArrayObject $rowPrototype,
     ): ResultSetInterface&ArrayObjectResultSetInterface {
-        $this->rowPrototype         = $rowPrototype;
-        $this->resolvedRowPrototype = $this->getRowPrototype();
+        $this->rowPrototype = $rowPrototype;
 
         return $this;
     }
@@ -145,18 +138,9 @@ class ResultSet extends AbstractResultSet implements ArrayObjectResultSetInterfa
             return $row;
         }
 
-        /** @var ArrayObject $prototype Resolved by initialize() before any row is read. */
-        $prototype = $this->resolvedRowPrototype;
-
-        $ao = clone $prototype;
+        $ao = clone $this->rowPrototype;
         $ao->exchangeArray($row);
 
         return $ao;
-    }
-
-    #[Override]
-    protected function resetResolvedConfiguration(): void
-    {
-        $this->resolvedRowPrototype = $this->getRowPrototype();
     }
 }

@@ -229,12 +229,6 @@ foreach ($resultSet as $user) {
 }
 ```
 
-Rows are built from what `getRowPrototype()` and `getHydrator()` return, so a subclass
-that overrides either getter decides how its rows are built. `ResultSet` and
-`RowPrototypeResultSet` ask once for each data source. `HydratingResultSet` asks on its
-first row and again after `setRowPrototype()` or `setHydrator()`, so a getter whose
-answer changes between data sources needs one of those setters called to take effect.
-
 ### isBuffered() Method
 
 Checks if the result set is currently buffered:
