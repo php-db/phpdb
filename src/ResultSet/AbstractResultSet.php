@@ -225,7 +225,6 @@ abstract class AbstractResultSet implements ResultSetInterface
     {
         $this->bufferedRows   = [];
         $this->sourcePosition = 0;
-        $this->resetResolvedConfiguration();
 
         if ($dataSource instanceof ResultInterface) {
             $this->initializeFromResult($dataSource);
@@ -472,12 +471,6 @@ abstract class AbstractResultSet implements ResultSetInterface
 
         throw $this->unsupportedRowError($row);
     }
-
-    /**
-     * Refresh anything a subclass resolves from its getters, so that each data source
-     * reads them once. Called by initialize() before the data source is taken.
-     */
-    protected function resetResolvedConfiguration(): void {}
 
     /**
      * The error describing a row this result set cannot read.

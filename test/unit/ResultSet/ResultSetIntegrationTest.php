@@ -43,8 +43,6 @@ use function var_export;
 #[CoversMethod(ResultSet::class, 'setArrayObjectPrototype')]
 #[CoversMethod(ResultSet::class, 'setRowPrototype')]
 #[CoversMethod(ResultSet::class, 'toArray')]
-#[CoversMethod(ResultSet::class, 'resetResolvedConfiguration')]
-#[CoversMethod(AbstractResultSet::class, 'resetResolvedConfiguration')]
 #[Group('unit')]
 final class ResultSetIntegrationTest extends TestCase
 {
@@ -140,24 +138,6 @@ final class ResultSetIntegrationTest extends TestCase
         $this->resultSet->rewind();
 
         static::assertInstanceOf($prototype::class, $this->resultSet->current());
-    }
-
-    #[Test]
-    public function aSubclassGetRowPrototypeDecidesTheRowClass(): void
-    {
-        $resultSet = new class extends ResultSet {
-            #[Override]
-            public function getRowPrototype(): ArrayObject
-            {
-                return new class([], ArrayObject::ARRAY_AS_PROPS) extends ArrayObject {};
-            }
-        };
-        $resultSet->initialize([['id' => 1]]);
-
-        $row = $resultSet->current();
-
-        static::assertInstanceOf(ArrayObject::class, $row);
-        static::assertNotSame(ArrayObject::class, $row::class);
     }
 
     /**

@@ -16,9 +16,6 @@ use function is_array;
  */
 class RowPrototypeResultSet extends AbstractResultSet implements RowPrototypeResultSetInterface
 {
-    /** getRowPrototype(), asked once per data source rather than once per row. */
-    private ?RowPrototypeInterface $resolvedRowPrototype = null;
-
     public function __construct(
         private RowPrototypeInterface $rowPrototype,
     ) {}
@@ -37,7 +34,7 @@ class RowPrototypeResultSet extends AbstractResultSet implements RowPrototypeRes
 
     /** {@inheritDoc} */
     #[Override]
-    public function getRowPrototype(): RowPrototypeInterface
+    final public function getRowPrototype(): RowPrototypeInterface
     {
         return $this->rowPrototype;
     }
@@ -47,8 +44,7 @@ class RowPrototypeResultSet extends AbstractResultSet implements RowPrototypeRes
     public function setRowPrototype(
         RowPrototypeInterface $rowPrototype,
     ): ResultSetInterface&RowPrototypeResultSetInterface {
-        $this->rowPrototype         = $rowPrototype;
-        $this->resolvedRowPrototype = $this->getRowPrototype();
+        $this->rowPrototype = $rowPrototype;
 
         return $this;
     }
@@ -83,16 +79,7 @@ class RowPrototypeResultSet extends AbstractResultSet implements RowPrototypeRes
             return $row;
         }
 
-        /** @var RowPrototypeInterface $prototype Resolved by initialize() before any row is read. */
-        $prototype = $this->resolvedRowPrototype;
-
-        return (clone $prototype)->populate(is_array($row) ? $row : $this->getArrayData($row));
-    }
-
-    #[Override]
-    protected function resetResolvedConfiguration(): void
-    {
-        $this->resolvedRowPrototype = $this->getRowPrototype();
+        return (clone $this->rowPrototype)->populate(is_array($row) ? $row : $this->getArrayData($row));
     }
 
     /** {@inheritDoc} */
