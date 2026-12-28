@@ -15,7 +15,6 @@ use PhpDb\Adapter\Driver\ResultInterface;
 use PhpDb\ResultSet\Exception\InvalidArgumentException;
 use PhpDb\ResultSet\Exception\RuntimeException;
 use PhpDb\ResultSet\Exception\UnexpectedValueException;
-use ReturnTypeWillChange;
 use Traversable;
 
 use function count;
@@ -151,8 +150,7 @@ abstract class AbstractResultSet implements ResultSetInterface
      * Countable: return count of rows
      */
     #[Override]
-    #[ReturnTypeWillChange]
-    public function count(): ?int
+    public function count(): int
     {
         if (null !== $this->count) {
             return $this->count;
@@ -162,7 +160,7 @@ abstract class AbstractResultSet implements ResultSetInterface
             $this->count = count($this->dataSource);
         }
 
-        return $this->count;
+        return $this->count ?? 0;
     }
 
     /**

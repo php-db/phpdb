@@ -17,6 +17,7 @@ use PhpDb\Adapter\Driver\StatementInterface;
 use PhpDb\Adapter\Exception;
 use PhpDb\Adapter\Exception\RuntimeException;
 
+use function implode;
 use function strtolower;
 
 /**
@@ -107,7 +108,7 @@ abstract class AbstractPdoConnection extends AbstractConnection implements
 
         if (false === $resultResource) {
             $errorInfo = $resource->errorInfo();
-            throw Exception\InvalidQueryException::forDriverError($errorInfo[2]);
+            throw Exception\InvalidQueryException::forDriverError(implode(' - ', $errorInfo));
         }
 
         /** @phpstan-ignore arguments.count */

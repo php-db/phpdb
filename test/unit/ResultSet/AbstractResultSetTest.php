@@ -232,13 +232,13 @@ final class AbstractResultSetTest extends TestCase
     }
 
     #[Test]
-    public function countReturnsNullForUncountableDataSource(): void
+    public function countReturnsZeroForUncountableDataSource(): void
     {
         $resultSet = $this->createResultSetMock();
         $iterator  = new NoRewindIterator(new ArrayIterator([['id' => 1]]));
         $resultSet->initialize($iterator);
 
-        static::assertNull($resultSet->count());
+        static::assertSame(0, $resultSet->count());
     }
 
     /**

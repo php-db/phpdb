@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6600948742b11dc28f0a4193e849e4d8",
+    "content-hash": "b4161b9427bdb9af4c58dbdbe9e9928d",
     "packages": [
         {
             "name": "brick/varexporter",
@@ -1673,12 +1673,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-db/phpdb-qa-tools.git",
-                "reference": "f2323423deac77dd719f3f2ca7a9b2a7e21c93f6"
+                "reference": "ea87f88e14ea0b70e35c31373b5c74d82d7d89ab"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-db/phpdb-qa-tools/zipball/f2323423deac77dd719f3f2ca7a9b2a7e21c93f6",
-                "reference": "f2323423deac77dd719f3f2ca7a9b2a7e21c93f6",
+                "url": "https://api.github.com/repos/php-db/phpdb-qa-tools/zipball/ea87f88e14ea0b70e35c31373b5c74d82d7d89ab",
+                "reference": "ea87f88e14ea0b70e35c31373b5c74d82d7d89ab",
                 "shasum": ""
             },
             "require": {
@@ -1709,7 +1709,8 @@
                 "issues": "https://github.com/php-db/phpdb-qa-tools/issues",
                 "source": "https://github.com/php-db/phpdb-qa-tools"
             },
-            "time": "2026-08-10T01:10:13+00:00"
+            "time": "2026-12-28T12:35:35+00:00",
+            "published-time": "2026-12-28T12:35:40+00:00"
         },
         {
             "name": "phpbench/container",
@@ -5308,5 +5309,5 @@
     "platform-overrides": {
         "php": "8.3.99"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

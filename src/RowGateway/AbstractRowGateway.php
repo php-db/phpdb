@@ -9,6 +9,7 @@ use Countable;
 use Override;
 use PhpDb\Adapter\Driver\ResultInterface;
 use PhpDb\Adapter\Driver\StatementInterface;
+use PhpDb\Sql\AbstractSql;
 use PhpDb\Sql\Exception\RuntimeException as SqlRuntimeException;
 use PhpDb\Sql\Sql;
 use PhpDb\Sql\TableIdentifier;
@@ -21,6 +22,8 @@ use function is_array;
 /**
  * @api
  * @implements ArrayAccess<string, mixed>
+ *
+ * @psalm-import-type ColumnValue from AbstractSql
  */
 abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayInterface
 {
@@ -31,10 +34,10 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     /** @var list<string>|null */
     protected ?array $primaryKeyColumn = null;
 
-    /** @var array<string, mixed>|null */
+    /** @var array<string, ColumnValue>|null */
     protected ?array $primaryKeyData = null;
 
-    /** @var array<array-key, mixed> */
+    /** @var array<array-key, ColumnValue> */
     protected array $data = [];
 
     protected ?Sql $sql = null;
@@ -158,6 +161,7 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     #[ReturnTypeWillChange]
     public function offsetSet($offset, mixed $value): static
     {
+        /** @var ColumnValue $value */
         $this->data[$offset] = $value;
 
         return $this;
@@ -193,6 +197,7 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     {
         $this->initialize();
 
+        /** @var array<array-key, ColumnValue> $data */
         $this->data           = $data;
         $this->primaryKeyData = null;
         if ($rowExistsInDatabase) {
@@ -268,7 +273,7 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     /**
      * Inserts the row and returns the affected row count with the WHERE that reselects it.
      *
-     * @return array{int, array<string, mixed>}
+     * @return array{int, array<string, ColumnValue>}
      *
      * @throws Exception\RuntimeException
      * @throws SqlRuntimeException
@@ -335,7 +340,7 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     /**
      * Updates the row and returns the affected row count with the WHERE that reselects it.
      *
-     * @return array{int, array<string, mixed>}
+     * @return array{int, array<string, ColumnValue>}
      *
      * @throws Exception\RuntimeException
      * @throws SqlRuntimeException
