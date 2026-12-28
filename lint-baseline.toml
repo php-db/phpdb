@@ -115,28 +115,10 @@ message = "Class has high complexity."
 count = 1
 
 [[issues]]
-file = "test/unit/Adapter/ParameterContainerTest.php"
-code = "no-isset"
-message = "Use of the `isset` construct."
-count = 2
-
-[[issues]]
 file = "test/unit/Sql/AbstractSqlFunctionalTestCase.php"
 code = "halstead"
 message = "Method has a high halstead volume"
 count = 1
-
-[[issues]]
-file = "test/unit/Sql/InsertIgnoreTest.php"
-code = "no-isset"
-message = "Use of the `isset` construct."
-count = 2
-
-[[issues]]
-file = "test/unit/Sql/InsertTest.php"
-code = "no-isset"
-message = "Use of the `isset` construct."
-count = 2
 
 [[issues]]
 file = "test/unit/Sql/SelectTest.php"
