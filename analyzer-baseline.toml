@@ -7,18 +7,6 @@ message = 'Return type `int|null` of `PhpDb\ResultSet\AbstractResultSet::count()
 count = 1
 
 [[issues]]
-file = "src/RowGateway/AbstractRowGateway.php"
-code = "less-specific-nested-argument-type"
-message = 'Argument type mismatch for argument #1 of `PhpDb\Sql\Insert::values`: expected `PhpDb\Sql\Select|array<array-key, PhpDb\Sql\ExpressionInterface|PhpDb\Sql\Select|null|scalar>`, but provided type `array<array-key, mixed>` is less specific.'
-count = 1
-
-[[issues]]
-file = "src/RowGateway/AbstractRowGateway.php"
-code = "less-specific-nested-argument-type"
-message = 'Argument type mismatch for argument #1 of `PhpDb\Sql\Update::set`: expected `array<array-key, PhpDb\Sql\ExpressionInterface|PhpDb\Sql\Select|null|scalar>`, but provided type `array<array-key, mixed>` is less specific.'
-count = 1
-
-[[issues]]
 file = "src/Sql/Insert.php"
 code = "missing-return-type"
 message = "Function `__isset` is missing a return type hint."
