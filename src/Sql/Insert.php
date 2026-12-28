@@ -289,9 +289,8 @@ class Insert extends AbstractPreparableSql
      *
      * Proxies to columns; does a column of that name exist?
      *
-     * @return bool
      */
-    public function __isset(string $name)
+    public function __isset(string $name): bool
     {
         return array_key_exists($name, $this->columns);
     }
@@ -316,9 +315,8 @@ class Insert extends AbstractPreparableSql
      * Proxies to values and columns
      *
      * @throws Exception\InvalidArgumentException
-     * @return void
      */
-    public function __unset(string $name)
+    public function __unset(string $name): void
     {
         if (! array_key_exists($name, $this->columns)) {
             throw Exception\InvalidArgumentException::forUnknownColumnKey($name);

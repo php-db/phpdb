@@ -889,10 +889,8 @@ class Select extends AbstractPreparableSql
      * __clone
      *
      * Resets the where object each time the Select is cloned.
-     *
-     * @return void
      */
-    public function __clone()
+    public function __clone(): void
     {
         $this->where  = null === $this->where ? null : clone $this->where;
         $this->joins  = null === $this->joins ? null : clone $this->joins;
