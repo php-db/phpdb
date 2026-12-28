@@ -172,7 +172,7 @@ class Statement implements StatementInterface, PdoDriverAwareInterface, Profiler
 
         if (false === $this->resource) {
             $error = $this->pdo->errorInfo();
-            throw Exception\RuntimeException::forDriverError($error[2]);
+            throw Exception\RuntimeException::forDriverError(implode(' - ', $error));
         }
 
         $this->isPrepared = true;
