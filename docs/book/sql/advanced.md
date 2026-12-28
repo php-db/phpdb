@@ -95,7 +95,7 @@ $select->where(new Predicate\Expression(
 ));
 ```
 
-For detailed information on Arguments and Argument Types, see the [SQL Introduction](intro.md#arguments-and-argument-types).
+For detailed information on Arguments and Argument Types, see the [SQL Introduction](intro.md#sql-arguments-and-argument-types).
 
 ## Combine (UNION, INTERSECT, EXCEPT)
 
