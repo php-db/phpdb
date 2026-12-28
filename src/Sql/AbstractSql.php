@@ -50,9 +50,6 @@ use function vsprintf;
  *     isIdentifier?: bool,
  * }
  * @psalm-import-type JoinSpecification from Join
- *
- * @mago-expect lint:kan-defect
- * @mago-expect lint:cyclomatic-complexity
  */
 abstract class AbstractSql implements SqlInterface
 {

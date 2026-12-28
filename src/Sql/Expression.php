@@ -28,10 +28,8 @@ use function substr;
 /**
  * @api
  *
- * Refusing the typed parameter form `[value => type]` adds the branches that take the class over the complexity limit;
- * the check belongs where those parameters arrive, so the limit is accepted here rather than split into a helper.
- *
- * @mago-expect lint:cyclomatic-complexity
+ * Refusing the typed parameter form `[value => type]` belongs where those parameters arrive,
+ * so the check stays inline rather than being split into a helper.
  *
  * @psalm-type ExpressionParameter = bool|string|float|int|null|list<bool|string|float|int|null>|ExpressionInterface|ArgumentInterface
  */

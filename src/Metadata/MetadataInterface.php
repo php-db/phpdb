@@ -13,8 +13,6 @@ use PhpDb\Metadata\Object\ViewObject;
 
 /**
  * @api
- *
- * @mago-expect lint:too-many-methods
  */
 interface MetadataInterface
 {
@@ -55,15 +53,11 @@ interface MetadataInterface
 
     /**
      * @return list<string>
-     *
-     * @mago-expect lint:no-boolean-flag-parameter
      */
     public function getTableNames(?string $schema = null, bool $includeViews = false): array;
 
     /**
      * @return list<TableObject|ViewObject>
-     *
-     * @mago-expect lint:no-boolean-flag-parameter
      */
     public function getTables(?string $schema = null, bool $includeViews = false): array;
 
