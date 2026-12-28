@@ -360,7 +360,7 @@ abstract class AbstractResultSet implements ResultSetInterface
      * that buffering lives here and row typing lives with the set that declares it.
      *
      * Every row of every pass comes through here, so the buffered path stays inline
-     * rather than being split out to meet the complexity limit.
+     * rather than being split out to a helper.
      *
      * A driver Result signals the end of its rows with null or false, and asking it
      * valid() afterwards may fetch again from a statement it has already closed, so
@@ -369,8 +369,6 @@ abstract class AbstractResultSet implements ResultSetInterface
      * @return TRow|null
      *
      * @throws RuntimeException
-     *
-     * @mago-expect lint:halstead
      */
     protected function currentRow(): mixed
     {

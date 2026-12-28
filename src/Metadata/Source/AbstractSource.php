@@ -91,10 +91,6 @@ use function array_keys;
  * }
  *
  * @api
- *
- * @mago-expect lint:too-many-methods
- * @mago-expect lint:kan-defect
- * @mago-expect lint:cyclomatic-complexity
  */
 abstract class AbstractSource implements MetadataInterface
 {
@@ -402,8 +398,6 @@ abstract class AbstractSource implements MetadataInterface
      * {@inheritdoc}
      *
      * @return list<string>
-     *
-     * @mago-expect lint:no-boolean-flag-parameter
      */
     #[Override]
     public function getTableNames(?string $schema = null, bool $includeViews = false): array

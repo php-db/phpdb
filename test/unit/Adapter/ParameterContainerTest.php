@@ -199,6 +199,7 @@ final class ParameterContainerTest extends TestCase
         static::assertSame('baz', $this->parameterContainer->current());
     }
 
+    // @mago-expect lint:no-isset
     #[Test]
     #[TestDox('unit test: Test offsetExists() returns proper values via method call and isset()')]
     public function offsetExists(): void

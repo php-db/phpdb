@@ -129,6 +129,7 @@ final class InsertIgnoreTest extends TestCase
         static::assertNull($this->insert->foo);
     }
 
+    // @mago-expect lint:no-isset
     #[Test]
     public function magicIssetIsTrueForAssignedColumnEvenWhenNull(): void
     {
