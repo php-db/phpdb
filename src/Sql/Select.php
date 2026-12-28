@@ -478,7 +478,6 @@ class Select extends AbstractPreparableSql
             return null;
         }
 
-        /** @var Combination $combine */
         $combine = $this->combine;
 
         $type = '' === $combine['modifier']
