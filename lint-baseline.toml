@@ -115,24 +115,6 @@ message = "Class has high complexity."
 count = 1
 
 [[issues]]
-file = "test/unit/Sql/AbstractSqlFunctionalTestCase.php"
-code = "halstead"
-message = "Method has a high halstead volume"
-count = 1
-
-[[issues]]
-file = "test/unit/Sql/SelectTest.php"
-code = "excessive-parameter-list"
-message = "Parameter list is too long."
-count = 1
-
-[[issues]]
-file = "test/unit/Sql/SelectTest.php"
-code = "halstead"
-message = "Method has a high halstead volume and effort"
-count = 1
-
-[[issues]]
 file = "test/unit/Sql/SelectTest.php"
 code = "no-boolean-flag-parameter"
 message = "Avoid boolean flag parameters."

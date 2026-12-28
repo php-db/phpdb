@@ -52,14 +52,25 @@ too-many-methods = { exclude = [
     "src/RowGateway/Feature/FeatureSet.php",
 ] }
 
+# Complexity and size metrics are calibrated for shipped code. Under "test/" the data
+# providers, table-driven cases and multi-argument test methods are fixtures, so the
+# complexity rules do not apply there. excessive-method-length is excluded for "test/" by
+# the shared qa-tools configuration already.
+cyclomatic-complexity = { exclude = ["test/"] }
+excessive-nesting = { exclude = ["test/"] }
+halstead = { effort-threshold = 7000, exclude = ["test/"] }
+kan-defect = { exclude = ["test/"] }
+
 # Select holds one property per clause of a SELECT statement.
-too-many-properties = { exclude = ["src/Sql/Select.php"] }
+too-many-properties = { exclude = ["test/", "src/Sql/Select.php"] }
 
 # These constructors take one argument per part of the SQL definition they model
 # (a foreign key's name, columns, reference table, reference columns and two rules; a
 # column's name, digits, scale, nullability, default and options). They are public API, so
-# the list cannot be shortened without breaking callers.
+# the list cannot be shortened without breaking callers. Test methods take a fixture tuple
+# from a data provider, so their parameter lists mirror the fixture rather than an API.
 excessive-parameter-list = { exclude = [
+    "test/",
     "src/Sql/Ddl/Constraint/ForeignKey.php",
     "src/Sql/Ddl/Column/AbstractPrecisionColumn.php",
 ] }
