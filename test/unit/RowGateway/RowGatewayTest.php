@@ -132,6 +132,17 @@ final class RowGatewayTest extends TestCase
     }
 
     #[Test]
+    public function getFeatureSetInitializesTheGatewayWhenItHasNotBeenInitialized(): void
+    {
+        $rowGateway        = new RowGateway('id', 'foo', $this->mockAdapter);
+        $isInitializedProp = new ReflectionProperty(RowGateway::class, 'isInitialized');
+        $isInitializedProp->setValue($rowGateway, false);
+
+        static::assertNull($rowGateway->getFeatureSet());
+        static::assertTrue($isInitializedProp->getValue($rowGateway));
+    }
+
+    #[Test]
     public function getFeatureSetReturnsNullWhenNoneIsConfigured(): void
     {
         $rowGateway = new RowGateway('id', 'foo', $this->mockAdapter);
