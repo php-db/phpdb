@@ -7,6 +7,7 @@ namespace PhpDbTest\TableGateway\Feature;
 use PhpDb\Adapter\AdapterInterface;
 use PhpDb\TableGateway\AbstractTableGateway;
 use PhpDb\TableGateway\Exception\RuntimeException;
+use PhpDb\TableGateway\Feature\FeatureSet;
 use PhpDb\TableGateway\Feature\GlobalAdapterFeature;
 use PhpDbTest\TableGateway\Feature\TestAsset\TestGlobalAdapterFeatureSubclass;
 use PHPUnit\Framework\Attributes\Test;
@@ -37,6 +38,25 @@ class GlobalAdapterFeatureTest extends TestCase
         self::expectExceptionMessage(RuntimeException::MISSING_STATIC_ADAPTER);
 
         GlobalAdapterFeature::getStaticAdapter();
+    }
+
+    #[Test]
+    public function preInitializeProvidesTheAdapterAndSqlToAConcreteGateway(): void
+    {
+        $adapter = $this->createMock(AdapterInterface::class);
+        GlobalAdapterFeature::setStaticAdapter($adapter);
+
+        $gateway = new class(new FeatureSet([new GlobalAdapterFeature()])) extends AbstractTableGateway {
+            public function __construct(FeatureSet $featureSet)
+            {
+                $this->table      = 'foo';
+                $this->featureSet = $featureSet;
+                $this->initialize();
+            }
+        };
+
+        static::assertSame($adapter, $gateway->getAdapter());
+        static::assertSame($adapter, $gateway->getSql()->getAdapter());
     }
 
     #[Test]

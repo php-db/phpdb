@@ -33,9 +33,6 @@ use function is_array;
  * @psalm-import-type GatewayTable from TableGatewayInterface
  * @psalm-import-type GatewayWhere from TableGatewayInterface
  * @psalm-type GatewayJoin = array{name: JoinName, on: string, type?: string}
- * @property AdapterInterface|null $adapter
- * @property string|int|false|null $lastInsertValue
- * @property GatewayTable|null $table
  */
 abstract class AbstractTableGateway implements TableGatewayInterface
 {
