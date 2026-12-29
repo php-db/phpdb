@@ -44,7 +44,7 @@ abstract class AbstractTableGateway implements TableGatewayInterface
     protected ?AdapterInterface $adapter = null;
 
     /** @var GatewayTable|null */
-    protected TableIdentifier|string|array|null $table = null;
+    protected TableIdentifier|array|string|null $table = null;
 
     /** @var ColumnList */
     protected array $columns = [];
@@ -104,13 +104,13 @@ abstract class AbstractTableGateway implements TableGatewayInterface
     }
 
     /** @throws Exception\RuntimeException */
-    public function getFeatureSet(): Feature\FeatureSet
+    public function getFeatureSet(): ?Feature\FeatureSet
     {
         if (! $this->isInitialized) {
             $this->initialize();
         }
 
-        return $this->featureSet ??= (new Feature\FeatureSet())->setTableGateway($this);
+        return $this->featureSet;
     }
 
     public function getLastInsertValue(): string|int|false|null
@@ -160,9 +160,7 @@ abstract class AbstractTableGateway implements TableGatewayInterface
             return;
         }
 
-        $this->featureSet ??= new Feature\FeatureSet();
-        $featureSet       = $this->featureSet;
-        $featureSet->setTableGateway($this)->apply(EventFeatureEventsInterface::EVENT_PRE_INITIALIZE, []);
+        $this->featureSet?->setTableGateway($this)->apply(EventFeatureEventsInterface::EVENT_PRE_INITIALIZE, []);
 
         $adapter = $this->adapter ?? throw Exception\RuntimeException::forMissingAdapter();
         $table   = $this->table ?? throw Exception\RuntimeException::forMissingTable();
@@ -170,7 +168,7 @@ abstract class AbstractTableGateway implements TableGatewayInterface
         $this->resultSetPrototype ??= new ResultSet();
         $this->sql                ??= new Sql($adapter, $table);
 
-        $featureSet->apply(EventFeatureEventsInterface::EVENT_POST_INITIALIZE, []);
+        $this->featureSet?->apply(EventFeatureEventsInterface::EVENT_POST_INITIALIZE, []);
 
         $this->isInitialized = true;
     }
@@ -218,7 +216,7 @@ abstract class AbstractTableGateway implements TableGatewayInterface
      * @throws SqlRuntimeException
      */
     #[Override]
-    public function select(Where|Closure|string|array|null $where = null): ResultSetInterface
+    public function select(Where|Closure|array|string|null $where = null): ResultSetInterface
     {
         if (! $this->isInitialized) {
             $this->initialize();
@@ -427,7 +425,7 @@ abstract class AbstractTableGateway implements TableGatewayInterface
     public function __call(string $method, array $arguments): mixed
     {
         $featureSet = $this->featureSet;
-        if (null !== $featureSet && $featureSet->canCallMagicCall($method)) {
+        if ($featureSet?->canCallMagicCall($method)) {
             return $featureSet->callMagicCall($method, $arguments);
         }
         throw Exception\InvalidArgumentException::forInvalidMagicCall($method, static::class);
@@ -454,7 +452,7 @@ abstract class AbstractTableGateway implements TableGatewayInterface
         }
 
         $featureSet = $this->featureSet;
-        if (null !== $featureSet && $featureSet->canCallMagicGet($property)) {
+        if ($featureSet?->canCallMagicGet($property)) {
             return $featureSet->callMagicGet($property);
         }
         throw Exception\InvalidArgumentException::forInvalidMagicGet(static::class);
@@ -466,7 +464,7 @@ abstract class AbstractTableGateway implements TableGatewayInterface
     public function __set(string $property, mixed $value): void
     {
         $featureSet = $this->featureSet;
-        if (null !== $featureSet && $featureSet->canCallMagicSet($property)) {
+        if ($featureSet?->canCallMagicSet($property)) {
             $featureSet->callMagicSet($property, $value);
 
             return;

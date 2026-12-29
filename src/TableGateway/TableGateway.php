@@ -31,7 +31,7 @@ class TableGateway extends AbstractTableGateway
     public function __construct(
         TableIdentifier|array|string $table,
         AdapterInterface $adapter,
-        Feature\FeatureSet|FeatureInterface|array|null $features = new Feature\FeatureSet(),
+        Feature\FeatureSet|FeatureInterface|array|null $features = null,
         ?ResultSetInterface $resultSetPrototype = new ResultSet(),
         ?Sql $sql = null,
     ) {

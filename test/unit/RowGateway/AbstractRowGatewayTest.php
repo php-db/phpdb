@@ -152,6 +152,22 @@ final class AbstractRowGatewayTest extends TestCase
     }
 
     #[Test]
+    public function getFeatureSetReturnsNullWhenNoneIsConfigured(): void
+    {
+        static::assertNull($this->rowGateway->getFeatureSet());
+    }
+
+    #[Test]
+    public function getFeatureSetReturnsTheConfiguredFeatureSet(): void
+    {
+        $featureSet = $this->createStub(FeatureSet::class);
+        $featureSet->method('setRowGateway')->willReturnSelf();
+        $this->setRowGatewayState(['featureSet' => $featureSet]);
+
+        static::assertSame($featureSet, $this->rowGateway->getFeatureSet());
+    }
+
+    #[Test]
     public function initializeAppliesItsFeatureEventsOnlyOnce(): void
     {
         $featureSet = $this->createMock(FeatureSet::class);
@@ -189,7 +205,7 @@ final class AbstractRowGatewayTest extends TestCase
     }
 
     #[Test]
-    public function initializeCreatesAnEmptyFeatureSetWhenNoneIsConfigured(): void
+    public function initializeDoesNotCreateAFeatureSetWhenNoneIsConfigured(): void
     {
         $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)->onlyMethods([])->getMock();
 
@@ -200,24 +216,25 @@ final class AbstractRowGatewayTest extends TestCase
 
         $rowGateway->populate(['id' => 1, 'name' => 'test'], true);
 
-        static::assertInstanceOf(FeatureSet::class, $refRowGateway->getProperty('featureSet')->getValue($rowGateway));
+        static::assertNull($refRowGateway->getProperty('featureSet')->getValue($rowGateway));
     }
 
     #[Test]
     public function initializeEarlyReturnWhenAlreadyInitialized(): void
     {
-        $rowGateway = new RowGateway('id', 'test_table', $this->mockAdapter);
-
-        $refRowGateway      = new ReflectionObject($rowGateway);
-        $featureSetProp     = $refRowGateway->getProperty('featureSet');
-        $originalFeatureSet = $featureSetProp->getValue($rowGateway);
-
+        $rowGateway        = new RowGateway('id', 'test_table', $this->mockAdapter);
+        $refRowGateway     = new ReflectionObject($rowGateway);
         $isInitializedProp = $refRowGateway->getProperty('isInitialized');
         static::assertTrue($isInitializedProp->getValue($rowGateway));
 
+        $featureSet = $this->createMock(FeatureSet::class);
+        $featureSet->expects($this->never())->method('setRowGateway');
+        $featureSet->expects($this->never())->method('apply');
+        $refRowGateway->getProperty('featureSet')->setValue($rowGateway, $featureSet);
+
         $rowGateway->populate(['id' => 2, 'name' => 'bar'], true);
 
-        static::assertSame($originalFeatureSet, $featureSetProp->getValue($rowGateway));
+        static::assertSame($featureSet, $refRowGateway->getProperty('featureSet')->getValue($rowGateway));
     }
 
     #[Test]
@@ -699,7 +716,7 @@ final class AbstractRowGatewayTest extends TestCase
      */
     private function recordingAdapter(
         array $rows,
-        int|string|null $generatedValue = null,
+        string|int|null $generatedValue = null,
         int $affectedRows = 1,
     ): Adapter {
         $driver = $this->createStub(DriverInterface::class);

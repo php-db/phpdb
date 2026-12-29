@@ -15,7 +15,7 @@ use PhpDb\Sql\Where;
 interface TableGatewayInterface
 {
     public function getTable();
-    public function select(Where|Closure|string|array $where): ResultSetInterface;
+    public function select(Where|Closure|array|string $where): ResultSetInterface;
     public function insert(array $set): int;
     public function update(array $set, Where|Closure|array|string $where): int;
     public function delete(Where|Closure|array|string $where): int;
@@ -56,7 +56,7 @@ class TableGateway extends AbstractTableGateway
     public $adapter;
 
     public function __construct(
-        string|TableIdentifier $table,
+        TableIdentifier|string $table,
         AdapterInterface $adapter,
         Feature\AbstractFeature|Feature\FeatureSet|
             Feature\AbstractFeature[] $features = null,
@@ -71,11 +71,11 @@ class TableGateway extends AbstractTableGateway
     public function getTable(): TableIdentifier|array|string;
     public function getAdapter(): AdapterInterface;
     public function getColumns(): array;
-    public function getFeatureSet(): Feature\FeatureSet;
+    public function getFeatureSet(): ?Feature\FeatureSet;
     public function getResultSetPrototype(): ResultSetInterface;
     public function getSql(): Sql\Sql;
     public function select(
-        Sql\Where|Closure|string|array|null $where = null
+        Sql\Where|Closure|array|string|null $where = null
     ): ResultSetInterface;
     public function selectWith(Sql\Select $select): ResultSetInterface;
     public function insert(array $set): int;
@@ -153,11 +153,11 @@ constructor. The constructor can take features in 3 different forms:
 - as a `FeatureSet` instance
 - as an array of `Feature` instances
 
-A gateway given no features creates an empty `FeatureSet` when it is
-initialized, so `$this->featureSet` is always available to a subclass once
-`initialize()` has run. A feature added to it afterwards, directly or through
-`getFeatureSet()`, works like any other, except that it does not receive the
-initialization events, which have already run.
+A gateway given no features does not create a `FeatureSet`, so its operations
+skip feature dispatch entirely. `getFeatureSet()` returns the configured
+`FeatureSet`, or `null` when the gateway has none. In a subclass,
+`$this->featureSet` is `null` until a feature set is configured, so read it
+with `?->` or check the result of `getFeatureSet()` for `null`.
 
 There are a number of features built-in and shipped with laminas-db:
 

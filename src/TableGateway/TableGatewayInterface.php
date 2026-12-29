@@ -19,10 +19,10 @@ use PhpDb\TableGateway\Feature\FeatureSet;
  * @api
  * @psalm-import-type ColumnValue from AbstractSql
  * @psalm-import-type PredicateValue from PredicateSet
- * @psalm-type GatewayTable = TableIdentifier|string|array<string, TableIdentifier|string>
- * @psalm-type GatewayWhere = Where|Closure|string|array<array-key, PredicateValue>
+ * @psalm-type GatewayTable = TableIdentifier|array<string, TableIdentifier|string>|string
+ * @psalm-type GatewayWhere = Where|Closure|array<array-key, PredicateValue>|string
  * @property AdapterInterface|null $adapter
- * @property array<array-key, string|ExpressionInterface> $columns
+ * @property array<array-key, ExpressionInterface|string> $columns
  * @property FeatureSet|null $featureSet
  * @property string|int|false|null $lastInsertValue
  * @property ResultSetInterface|null $resultSetPrototype
@@ -36,7 +36,7 @@ interface TableGatewayInterface
     public function delete(Where|Closure|array|string $where): int;
 
     /** @return GatewayTable */
-    public function getTable(): TableIdentifier|string|array;
+    public function getTable(): TableIdentifier|array|string;
 
     /**
      * @param array<string, ColumnValue> $set
@@ -44,7 +44,7 @@ interface TableGatewayInterface
     public function insert(array $set): int;
 
     /** @param GatewayWhere|null $where */
-    public function select(Where|Closure|string|array|null $where = null): ResultSetInterface;
+    public function select(Where|Closure|array|string|null $where = null): ResultSetInterface;
 
     /**
      * @param array<string, ColumnValue> $set
