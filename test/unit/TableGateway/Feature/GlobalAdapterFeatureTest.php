@@ -51,7 +51,7 @@ class GlobalAdapterFeatureTest extends TestCase
             ->getMock();
 
         $feature = new GlobalAdapterFeature();
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
 
         $feature->preInitialize();
 

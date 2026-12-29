@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace PhpDb\TableGateway\Feature;
 
 use Override;
+use PhpDb\Feature\FeatureInterface;
 use PhpDb\TableGateway\AbstractTableGateway;
+use PhpDb\TableGateway\TableGatewayInterface;
 
 /**
  * @api
+ * @implements FeatureInterface<TableGatewayInterface>
+ * @psalm-implements FeatureInterface<TableGatewayInterface>
+ * @phpstan-implements FeatureInterface<TableGatewayInterface>
  */
 abstract class AbstractFeature extends AbstractTableGateway implements FeatureInterface
 {
-    protected AbstractTableGateway $tableGateway;
+    protected TableGatewayInterface $tableGateway;
 
     /** @var array<string, mixed> */
     protected array $sharedData = [];
@@ -37,9 +42,9 @@ abstract class AbstractFeature extends AbstractTableGateway implements FeatureIn
     }
 
     #[Override]
-    public function setTableGateway(AbstractTableGateway $tableGateway): void
+    public function setTargetGateway(mixed $gateway): void
     {
-        $this->tableGateway = $tableGateway;
+        $this->tableGateway = $gateway;
     }
 
     /*

@@ -68,7 +68,7 @@ final class PrimaryReplicaFeatureTest extends TestCase
         $tableGateway = $this->getMockBuilder(AbstractTableGateway::class)->onlyMethods([])->getMock();
 
         $feature = new PrimaryReplicaFeature($this->mockReplicaAdapter);
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_SQL_INSTANCE);

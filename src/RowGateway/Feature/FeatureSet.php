@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace PhpDb\RowGateway\Feature;
 
-use PhpDb\RowGateway\AbstractRowGateway;
+use PhpDb\Feature\FeatureInterface;
+use PhpDb\RowGateway\RowGatewayInterface;
 
 use function method_exists;
 
@@ -15,15 +16,23 @@ class FeatureSet
 {
     final public const string APPLY_HALT = 'halt';
 
-    protected ?AbstractRowGateway $rowGateway = null;
+    protected ?RowGatewayInterface $rowGateway = null;
 
-    /** @var FeatureInterface[] */
+    /**
+     * @var FeatureInterface<RowGatewayInterface>[]
+     * @psalm-var FeatureInterface<RowGatewayInterface>[]
+     * @phpstan-var FeatureInterface<RowGatewayInterface>[]
+     */
     protected array $features = [];
 
     /** @var array<array-key, mixed> */
     protected array $magicSpecifications = [];
 
-    /** @param FeatureInterface[] $features */
+    /**
+     * @param FeatureInterface<RowGatewayInterface>[] $features
+     * @psalm-param FeatureInterface<RowGatewayInterface>[] $features
+     * @phpstan-param FeatureInterface<RowGatewayInterface>[] $features
+     */
     public function __construct(array $features = [])
     {
         if ([] !== $features) {
@@ -31,16 +40,25 @@ class FeatureSet
         }
     }
 
+    /**
+     * @param FeatureInterface<RowGatewayInterface> $feature
+     * @psalm-param FeatureInterface<RowGatewayInterface> $feature
+     * @phpstan-param FeatureInterface<RowGatewayInterface> $feature
+     */
     public function addFeature(FeatureInterface $feature): static
     {
         $this->features[] = $feature;
         if (null !== $this->rowGateway) {
-            $feature->setRowGateway($this->rowGateway);
+            $feature->setTargetGateway($this->rowGateway);
         }
         return $this;
     }
 
-    /** @param FeatureInterface[] $features */
+    /**
+     * @param FeatureInterface<RowGatewayInterface>[] $features
+     * @psalm-param FeatureInterface<RowGatewayInterface>[] $features
+     * @phpstan-param FeatureInterface<RowGatewayInterface>[] $features
+     */
     public function addFeatures(array $features): static
     {
         foreach ($features as $feature) {
@@ -119,6 +137,11 @@ class FeatureSet
         return false;
     }
 
+    /**
+     * @return FeatureInterface<RowGatewayInterface>|null
+     * @psalm-return FeatureInterface<RowGatewayInterface>|null
+     * @phpstan-return FeatureInterface<RowGatewayInterface>|null
+     */
     public function getFeatureByClassName(string $featureClassName): ?FeatureInterface
     {
         $feature = null;
@@ -133,11 +156,11 @@ class FeatureSet
         return $feature;
     }
 
-    public function setRowGateway(AbstractRowGateway $rowGateway): static
+    public function setRowGateway(RowGatewayInterface $rowGateway): static
     {
         $this->rowGateway = $rowGateway;
         foreach ($this->features as $feature) {
-            $feature->setRowGateway($this->rowGateway);
+            $feature->setTargetGateway($this->rowGateway);
         }
         return $this;
     }

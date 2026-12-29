@@ -237,7 +237,7 @@ final class EventFeatureTest extends TestCase
 
         $eventManager = new EventManager();
         $feature      = new EventFeature($eventManager);
-        $feature->setTableGateway($customTableGateway);
+        $feature->setTargetGateway($customTableGateway);
 
         // The custom class name should be added as an identifier
         $feature->preInitialize();
@@ -335,7 +335,7 @@ final class EventFeatureTest extends TestCase
             ->disableOriginalConstructor()
             ->onlyMethods([])
             ->getMock();
-        $this->feature->setTableGateway($this->tableGateway);
+        $this->feature->setTargetGateway($this->tableGateway);
 
         // typically runs before everything else
         $this->feature->preInitialize();

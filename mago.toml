@@ -100,6 +100,6 @@ class-initializers = [
     "PhpDb\\Adapter\\Driver\\Pdo\\Statement::initialize",
     "PhpDb\\Adapter\\Driver\\Pdo\\Statement::setDriver",
     "PhpDb\\ResultSet\\AbstractResultSet::initialize",
-    "PhpDb\\TableGateway\\Feature\\AbstractFeature::setTableGateway",
-    "PhpDb\\RowGateway\\Feature\\AbstractFeature::setRowGateway",
+    "PhpDb\\TableGateway\\Feature\\AbstractFeature::setTargetGateway",
+    "PhpDb\\RowGateway\\Feature\\AbstractFeature::setTargetGateway",
 ]

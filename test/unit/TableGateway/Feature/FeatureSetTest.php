@@ -125,7 +125,7 @@ class FeatureSetTest extends TestCase
         $metadataMock->expects($this->any())->method('getConstraints')->willReturn([$constraintObject]);
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
 
         $featureSet = new FeatureSet();
         static::assertInstanceOf(FeatureSet::class, $featureSet->addFeature($feature));

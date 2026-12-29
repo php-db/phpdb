@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace PhpDbTest\TableGateway\Feature\TestAsset;
 
-use PhpDb\TableGateway\AbstractTableGateway;
 use PhpDb\TableGateway\Feature\AbstractFeature;
+use PhpDb\TableGateway\TableGatewayInterface;
 
 class TestTableGatewayFeature extends AbstractFeature
 {
@@ -32,7 +32,7 @@ class TestTableGatewayFeature extends AbstractFeature
         return $this->magicMethodSpecs;
     }
 
-    public function receivedTableGateway(): ?AbstractTableGateway
+    public function receivedTableGateway(): ?TableGatewayInterface
     {
         return $this->tableGateway ?? null;
     }

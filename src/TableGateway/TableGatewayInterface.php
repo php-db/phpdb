@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace PhpDb\TableGateway;
 
 use Closure;
+use PhpDb\Adapter\AdapterInterface;
 use PhpDb\ResultSet\ResultSetInterface;
 use PhpDb\Sql\AbstractSql;
+use PhpDb\Sql\ExpressionInterface;
 use PhpDb\Sql\Predicate\PredicateSet;
+use PhpDb\Sql\Sql;
 use PhpDb\Sql\TableIdentifier;
 use PhpDb\Sql\Where;
+use PhpDb\TableGateway\Feature\FeatureSet;
 
 /**
  * @api
@@ -17,6 +21,14 @@ use PhpDb\Sql\Where;
  * @psalm-import-type PredicateValue from PredicateSet
  * @psalm-type GatewayTable = TableIdentifier|string|array<string, TableIdentifier|string>
  * @psalm-type GatewayWhere = Where|Closure|string|array<array-key, PredicateValue>
+ * @property AdapterInterface|null $adapter
+ * @property array<array-key, string|ExpressionInterface> $columns
+ * @property FeatureSet|null $featureSet
+ * @property string|int|false|null $lastInsertValue
+ * @property ResultSetInterface|null $resultSetPrototype
+ * @property Sql|null $sql
+ * @property GatewayTable|null $table
+ * @method AdapterInterface getAdapter()
  */
 interface TableGatewayInterface
 {
