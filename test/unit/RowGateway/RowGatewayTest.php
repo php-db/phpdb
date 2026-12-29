@@ -13,9 +13,11 @@ use PhpDb\Adapter\Driver\StatementInterface;
 use PhpDb\Adapter\Platform\PlatformInterface;
 use PhpDb\RowGateway\Exception\InvalidArgumentException;
 use PhpDb\RowGateway\Exception\RuntimeException;
+use PhpDb\RowGateway\Feature\FeatureSet;
 use PhpDb\RowGateway\RowGateway;
 use PhpDb\Sql\Sql;
 use PhpDb\Sql\TableIdentifier;
+use PhpDbTest\RowGateway\Feature\TestAsset\TestRowGatewayFeature;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +32,18 @@ final class RowGatewayTest extends TestCase
 
     /** @var ResultInterface&MockObject */
     protected ResultInterface|MockObject $mockResult;
+
+    #[Test]
+    public function constructorAcceptsAFeatureAndRunsItsInitializeHooks(): void
+    {
+        $feature    = new TestRowGatewayFeature();
+        $rowGateway = new RowGateway('id', 'foo', $this->mockAdapter, $feature);
+
+        $featureSet = $rowGateway->getFeatureSet();
+        static::assertInstanceOf(FeatureSet::class, $featureSet);
+        static::assertSame($feature, $featureSet->getFeatureByClassName(TestRowGatewayFeature::class));
+        static::assertTrue($feature->called);
+    }
 
     #[Test]
     public function constructorThrowsExceptionWhenSqlTableDoesNotMatch(): void
@@ -115,6 +129,14 @@ final class RowGatewayTest extends TestCase
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_COLUMN);
         $this->rowGateway = new RowGateway('', 'foo', $this->mockAdapter);
+    }
+
+    #[Test]
+    public function getFeatureSetReturnsNullWhenNoneIsConfigured(): void
+    {
+        $rowGateway = new RowGateway('id', 'foo', $this->mockAdapter);
+
+        static::assertNull($rowGateway->getFeatureSet());
     }
 
     #[Test]

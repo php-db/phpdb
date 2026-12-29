@@ -12,7 +12,9 @@ use PhpDb\Sql\TableIdentifier;
 
 /**
  * @api
+ * @import-type ColumnValue from AbstractSql
  * @psalm-import-type ColumnValue from AbstractSql
+ * @phpstan-import-type ColumnValue from AbstractSql
  * @property array<array-key, ColumnValue> $data
  * @property FeatureSet|null $featureSet
  * @property list<string>|null $primaryKeyColumn

@@ -152,22 +152,6 @@ final class AbstractRowGatewayTest extends TestCase
     }
 
     #[Test]
-    public function getFeatureSetReturnsNullWhenNoneIsConfigured(): void
-    {
-        static::assertNull($this->rowGateway->getFeatureSet());
-    }
-
-    #[Test]
-    public function getFeatureSetReturnsTheConfiguredFeatureSet(): void
-    {
-        $featureSet = $this->createStub(FeatureSet::class);
-        $featureSet->method('setRowGateway')->willReturnSelf();
-        $this->setRowGatewayState(['featureSet' => $featureSet]);
-
-        static::assertSame($featureSet, $this->rowGateway->getFeatureSet());
-    }
-
-    #[Test]
     public function initializeAppliesItsFeatureEventsOnlyOnce(): void
     {
         $featureSet = $this->createMock(FeatureSet::class);
@@ -202,21 +186,6 @@ final class AbstractRowGatewayTest extends TestCase
         $rowGateway->initialize();
 
         static::assertSame(['preInitialize', 'postInitialize'], $applied);
-    }
-
-    #[Test]
-    public function initializeDoesNotCreateAFeatureSetWhenNoneIsConfigured(): void
-    {
-        $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)->onlyMethods([])->getMock();
-
-        $refRowGateway = new ReflectionObject($rowGateway);
-        $refRowGateway->getProperty('table')->setValue($rowGateway, 'foo');
-        $refRowGateway->getProperty('primaryKeyColumn')->setValue($rowGateway, ['id']);
-        $refRowGateway->getProperty('sql')->setValue($rowGateway, new Sql($this->mockAdapter));
-
-        $rowGateway->populate(['id' => 1, 'name' => 'test'], true);
-
-        static::assertNull($refRowGateway->getProperty('featureSet')->getValue($rowGateway));
     }
 
     #[Test]
