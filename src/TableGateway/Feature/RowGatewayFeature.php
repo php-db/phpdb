@@ -48,6 +48,10 @@ final class RowGatewayFeature extends AbstractFeature
             return;
         }
 
+        if (is_string($firstArgument) && '' === $firstArgument) {
+            throw Exception\RuntimeException::forMissingPrimaryKey();
+        }
+
         $primaryKey = $firstArgument ?? $this->primaryKeyFromMetadata();
 
         $table = $this->tableGateway->table;
@@ -63,7 +67,7 @@ final class RowGatewayFeature extends AbstractFeature
     }
 
     /**
-     * @return string|list<string>
+     * @return non-empty-string|list<non-empty-string>
      *
      * @throws Exception\RuntimeException
      *
@@ -86,7 +90,7 @@ final class RowGatewayFeature extends AbstractFeature
         }
 
         $primaryKey = $metadataData['primaryKey'] ?? null;
-        if (is_string($primaryKey)) {
+        if (is_string($primaryKey) && '' !== $primaryKey) {
             return $primaryKey;
         }
 
@@ -96,7 +100,7 @@ final class RowGatewayFeature extends AbstractFeature
 
         $columns = [];
         foreach ($primaryKey as $column) {
-            if (! is_string($column)) {
+            if (! is_string($column) || '' === $column) {
                 throw Exception\RuntimeException::forUnusablePrimaryKey();
             }
             $columns[] = $column;

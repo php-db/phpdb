@@ -29,6 +29,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionException;
 use ReflectionObject;
+use TypeError;
 
 use function array_shift;
 use function count;
@@ -219,62 +220,6 @@ final class AbstractRowGatewayTest extends TestCase
 
         static::assertSame(2, $this->rowGateway['id']);
         static::assertSame('bar', $this->rowGateway['name']);
-    }
-
-    #[Test]
-    public function initializeThrowsExceptionWhenPrimaryKeyColumnIsNull(): void
-    {
-        $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)->onlyMethods([])->getMock();
-
-        $refRowGateway = new ReflectionObject($rowGateway);
-
-        $tableProp = $refRowGateway->getProperty('table');
-        $tableProp->setValue($rowGateway, 'foo');
-
-        $sqlProp = $refRowGateway->getProperty('sql');
-        $sqlProp->setValue($rowGateway, new Sql($this->mockAdapter));
-
-        self::expectException(RuntimeException::class);
-        self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_COLUMN);
-
-        $rowGateway->populate(['name' => 'test']);
-    }
-
-    #[Test]
-    public function initializeThrowsExceptionWhenSqlIsNull(): void
-    {
-        self::expectException(RuntimeException::class);
-        self::expectExceptionMessage(RuntimeException::MISSING_SQL_OBJECT);
-
-        $rowGateway = new RowGateway('id', 'temp_table', $this->mockAdapter);
-
-        $refRowGateway = new ReflectionObject($rowGateway);
-
-        $sqlProp = $refRowGateway->getProperty('sql');
-        $sqlProp->setValue($rowGateway, null);
-
-        $isInitializedProp = $refRowGateway->getProperty('isInitialized');
-        $isInitializedProp->setValue($rowGateway, false);
-
-        $rowGateway->populate(['name' => 'test']);
-    }
-
-    #[Test]
-    public function initializeThrowsExceptionWhenTableIsNull(): void
-    {
-        self::expectException(RuntimeException::class);
-        self::expectExceptionMessage(RuntimeException::MISSING_TABLE);
-
-        $rowGateway = new RowGateway('id', 'temp_table', $this->mockAdapter);
-
-        $refRowGateway = new ReflectionObject($rowGateway);
-        $tableProp     = $refRowGateway->getProperty('table');
-        $tableProp->setValue($rowGateway, null);
-
-        $isInitializedProp = $refRowGateway->getProperty('isInitialized');
-        $isInitializedProp->setValue($rowGateway, false);
-
-        $rowGateway->populate(['name' => 'test']);
     }
 
     #[Test]
@@ -619,6 +564,17 @@ final class AbstractRowGatewayTest extends TestCase
         $this->rowGateway->save();
 
         static::assertEquals(['one' => 1, 'two' => 2, 'name' => 'bar'], $this->rowGateway->toArray());
+    }
+
+    #[Test]
+    public function tablePropertyCannotBeSetToNull(): void
+    {
+        static::expectException(TypeError::class);
+
+        $rowGateway = new RowGateway('id', 'temp_table', $this->mockAdapter);
+
+        $refRowGateway = new ReflectionObject($rowGateway);
+        $refRowGateway->getProperty('table')->setValue($rowGateway, null);
     }
 
     #[Test]
