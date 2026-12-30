@@ -76,12 +76,15 @@ The following packages provide additional functionality:
   hydrate result rows into objects
 - **laminas/laminas-eventmanager** - Enables event-driven profiling and
   logging of database operations
+- **phly/phly-event-dispatcher** - Provides a PSR-14 event dispatcher for the
+  table gateway `EventDispatcherFeature`
 
 Install optional dependencies as needed:
 
 ```bash
 composer require laminas/laminas-hydrator
 composer require laminas/laminas-eventmanager
+composer require phly/phly-event-dispatcher
 ```
 
 ## Quick Start
@@ -147,6 +150,8 @@ $usersTable->delete(['id' => 123]);
 - **[Result Sets](result-set/intro.md)** - Working with query results
 - **[Table Gateways](table-gateway.md)** - Table Data Gateway pattern
   implementation
+- **[Table Gateway Event Dispatcher](event-dispatcher.md)** - PSR-14 table
+  gateway lifecycle events
 - **[Row Gateways](row-gateway.md)** - Row Data Gateway pattern
   implementation
 - **[Metadata](metadata/intro.md)** - Database introspection and schema
