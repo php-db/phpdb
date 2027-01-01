@@ -66,6 +66,8 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
             $where[$pkColumn] = $this->primaryKeyData[$pkColumn] ?? null;
         }
 
+        $this->featureSet?->apply('preDelete', [$where]);
+
         // @todo determine if we need to do a select to ensure 1 row will be affected
 
         $statement = $sql->prepareStatementForSqlObject($sql->delete()->where($where));
@@ -74,6 +76,8 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
         if (1 === $rowsAffected) {
             $this->primaryKeyData = null;
         }
+
+        $this->featureSet?->apply('postDelete', [$where, $rowsAffected]);
 
         return $rowsAffected;
     }
@@ -224,9 +228,12 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     {
         $this->initialize();
 
-        $sql = $this->sql;
+        $sql    = $this->sql;
+        $update = $this->rowExistsInDatabase();
 
-        [$rowsAffected, $where] = $this->rowExistsInDatabase()
+        $this->featureSet?->apply('preSave', [$update, $this->data]);
+
+        [$rowsAffected, $where] = $update
             ? $this->updateRow($sql)
             : $this->insertRow($sql);
 
@@ -237,6 +244,8 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
         }
 
         $this->populate($rowData, true);
+
+        $this->featureSet?->apply('postSave', [$rowsAffected, $where, $update]);
 
         return $rowsAffected;
     }
