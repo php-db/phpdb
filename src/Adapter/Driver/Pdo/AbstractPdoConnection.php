@@ -25,9 +25,9 @@ use function strtolower;
  *
  * @extends AbstractConnection<PDO>
  *
- * @phpstan-type PdoDriverOptions = array<int, bool|int|non-empty-string>
- * @psalm-type PdoDriverOptions = array<int, bool|int|non-empty-string>
- * @type PdoDriverOptions = array<int, bool|int|non-empty-string>
+ * @phpstan-type PdoDriverOptions = array<int, non-empty-string|int|bool>
+ * @psalm-type PdoDriverOptions = array<int, non-empty-string|int|bool>
+ * @type PdoDriverOptions = array<int, non-empty-string|int|bool>
  *
  * @psalm-import-type ConnectionParameters from ConnectionInterface
  */
