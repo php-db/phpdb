@@ -21,6 +21,8 @@ use function get_class;
 
 /**
  * @api
+ *
+ * @deprecated Use EventDispatcherFeature instead. This class will be removed in the next major release.
  */
 class EventFeature extends AbstractFeature implements EventFeatureEventsInterface, EventsCapableInterface
 {

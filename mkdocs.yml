@@ -25,6 +25,7 @@ nav:
         - Examples: sql-ddl/examples.md
         - Advanced Usage: sql-ddl/advanced.md
     - "Table Gateways": table-gateway.md
+    - "Table Gateway Event Dispatcher": event-dispatcher.md
     - "Row Gateways": row-gateway.md
     - "RDBMS Metadata":
         - Introduction: metadata/intro.md

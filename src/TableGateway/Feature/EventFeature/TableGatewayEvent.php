@@ -10,6 +10,8 @@ use PhpDb\TableGateway\AbstractTableGateway;
 
 /**
  * @implements EventInterface<AbstractTableGateway|null, array<array-key, mixed>|object>
+ *
+ * @deprecated Use \PhpDb\TableGateway\Feature\EventDispatcher\TableGatewayEvent instead. This class will be removed in the next major release.
  */
 final class TableGatewayEvent implements EventInterface
 {

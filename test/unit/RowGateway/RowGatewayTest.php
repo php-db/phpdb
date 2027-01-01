@@ -22,6 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use TypeError;
 
 final class RowGatewayTest extends TestCase
 {
@@ -57,12 +58,31 @@ final class RowGatewayTest extends TestCase
     }
 
     #[Test]
+    public function constructorWithAnEmptyPrimaryKeyColumnInTheListThrows(): void
+    {
+        static::expectException(RuntimeException::class);
+        static::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_COLUMN);
+
+        new RowGateway(['id', ''], 'foo', $this->mockAdapter);
+    }
+
+    #[Test]
     public function constructorWithAnEmptyPrimaryKeyListThrowsInsteadOfTargetingEveryRow(): void
     {
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_COLUMN);
 
         new RowGateway([], 'foo', $this->mockAdapter);
+    }
+
+    #[Test]
+    public function constructorWithANullPrimaryKeyColumnInTheListThrows(): void
+    {
+        static::expectException(RuntimeException::class);
+        static::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_COLUMN);
+
+        /** @psalm-suppress InvalidArgument - testing invalid primary key columns at runtime */
+        new RowGateway(['id', null], 'foo', $this->mockAdapter);
     }
 
     #[Test]
@@ -80,10 +100,19 @@ final class RowGatewayTest extends TestCase
     #[Test]
     public function constructorWithNullPrimaryKey(): void
     {
-        self::expectException(RuntimeException::class);
-        self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_COLUMN);
+        /** @psalm-suppress NullArgument - testing the native constructor type */
+        static::expectException(TypeError::class);
 
         new RowGateway(null, 'foo', $this->mockAdapter);
+    }
+
+    #[Test]
+    public function constructorWithNullTableThrowsTypeError(): void
+    {
+        /** @psalm-suppress NullArgument - testing the native constructor type */
+        static::expectException(TypeError::class);
+
+        new RowGateway('id', null, $this->mockAdapter);
     }
 
     #[Test]
@@ -161,40 +190,6 @@ final class RowGatewayTest extends TestCase
         $rowGateway->initialize();
 
         static::assertTrue($isInitializedProp->getValue($rowGateway));
-    }
-
-    #[Test]
-    public function initializeThrowsWhenSqlIsNull(): void
-    {
-        $rowGateway = new RowGateway('id', 'foo', $this->mockAdapter);
-
-        $isInitializedProp = new ReflectionProperty(RowGateway::class, 'isInitialized');
-        $isInitializedProp->setValue($rowGateway, false);
-
-        $sqlProp = new ReflectionProperty(RowGateway::class, 'sql');
-        $sqlProp->setValue($rowGateway, null);
-
-        self::expectException(RuntimeException::class);
-        self::expectExceptionMessage(RuntimeException::MISSING_SQL_OBJECT);
-
-        $rowGateway->initialize();
-    }
-
-    #[Test]
-    public function initializeThrowsWhenTableIsNull(): void
-    {
-        $rowGateway = new RowGateway('id', 'foo', $this->mockAdapter);
-
-        $isInitializedProp = new ReflectionProperty(RowGateway::class, 'isInitialized');
-        $isInitializedProp->setValue($rowGateway, false);
-
-        $tableProp = new ReflectionProperty(RowGateway::class, 'table');
-        $tableProp->setValue($rowGateway, null);
-
-        self::expectException(RuntimeException::class);
-        self::expectExceptionMessage(RuntimeException::MISSING_TABLE);
-
-        $rowGateway->initialize();
     }
 
     #[Override]

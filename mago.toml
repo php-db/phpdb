@@ -102,4 +102,5 @@ class-initializers = [
     "PhpDb\\ResultSet\\AbstractResultSet::initialize",
     "PhpDb\\TableGateway\\Feature\\AbstractFeature::setTargetGateway",
     "PhpDb\\RowGateway\\Feature\\AbstractFeature::setTargetGateway",
+    "PhpDb\\RowGateway\\Feature\\EventDispatcherFeature::setTargetGateway",
 ]

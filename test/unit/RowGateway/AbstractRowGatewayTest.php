@@ -18,6 +18,7 @@ use PhpDb\RowGateway\Feature\FeatureSet;
 use PhpDb\RowGateway\RowGateway;
 use PhpDb\Sql\Select;
 use PhpDb\Sql\Sql;
+use PhpDbTest\RowGateway\Feature\TestAsset\RecordingRowGatewayHookFeature;
 use PhpDbTest\TestAsset\TrustingSql92Platform;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,6 +30,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionException;
 use ReflectionObject;
+use TypeError;
 
 use function array_shift;
 use function count;
@@ -73,6 +75,24 @@ final class AbstractRowGatewayTest extends TestCase
         $affectedRows          = $this->rowGateway->delete();
         static::assertFalse($this->rowGateway->rowExistsInDatabase());
         static::assertSame(1, $affectedRows);
+    }
+
+    #[Test]
+    public function deleteAppliesTheDeleteHooksAroundTheWrite(): void
+    {
+        $feature    = new RecordingRowGatewayHookFeature();
+        $rowGateway = new RowGateway('id', 'foo', $this->recordingAdapter([]), $feature);
+        $rowGateway->populate(['id' => 1], true);
+
+        $rowGateway->delete();
+
+        static::assertSame(
+            [
+                ['preDelete', [['id' => 1]]],
+                ['postDelete', [['id' => 1], 1]],
+            ],
+            $feature->calls,
+        );
     }
 
     #[Test]
@@ -219,62 +239,6 @@ final class AbstractRowGatewayTest extends TestCase
 
         static::assertSame(2, $this->rowGateway['id']);
         static::assertSame('bar', $this->rowGateway['name']);
-    }
-
-    #[Test]
-    public function initializeThrowsExceptionWhenPrimaryKeyColumnIsNull(): void
-    {
-        $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)->onlyMethods([])->getMock();
-
-        $refRowGateway = new ReflectionObject($rowGateway);
-
-        $tableProp = $refRowGateway->getProperty('table');
-        $tableProp->setValue($rowGateway, 'foo');
-
-        $sqlProp = $refRowGateway->getProperty('sql');
-        $sqlProp->setValue($rowGateway, new Sql($this->mockAdapter));
-
-        self::expectException(RuntimeException::class);
-        self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_COLUMN);
-
-        $rowGateway->populate(['name' => 'test']);
-    }
-
-    #[Test]
-    public function initializeThrowsExceptionWhenSqlIsNull(): void
-    {
-        self::expectException(RuntimeException::class);
-        self::expectExceptionMessage(RuntimeException::MISSING_SQL_OBJECT);
-
-        $rowGateway = new RowGateway('id', 'temp_table', $this->mockAdapter);
-
-        $refRowGateway = new ReflectionObject($rowGateway);
-
-        $sqlProp = $refRowGateway->getProperty('sql');
-        $sqlProp->setValue($rowGateway, null);
-
-        $isInitializedProp = $refRowGateway->getProperty('isInitialized');
-        $isInitializedProp->setValue($rowGateway, false);
-
-        $rowGateway->populate(['name' => 'test']);
-    }
-
-    #[Test]
-    public function initializeThrowsExceptionWhenTableIsNull(): void
-    {
-        self::expectException(RuntimeException::class);
-        self::expectExceptionMessage(RuntimeException::MISSING_TABLE);
-
-        $rowGateway = new RowGateway('id', 'temp_table', $this->mockAdapter);
-
-        $refRowGateway = new ReflectionObject($rowGateway);
-        $tableProp     = $refRowGateway->getProperty('table');
-        $tableProp->setValue($rowGateway, null);
-
-        $isInitializedProp = $refRowGateway->getProperty('isInitialized');
-        $isInitializedProp->setValue($rowGateway, false);
-
-        $rowGateway->populate(['name' => 'test']);
     }
 
     #[Test]
@@ -425,6 +389,53 @@ final class AbstractRowGatewayTest extends TestCase
     {
         $this->rowGateway->populate(['id' => 5, 'name' => 'foo'], true);
         static::assertTrue($this->rowGateway->rowExistsInDatabase());
+    }
+
+    #[Test]
+    public function saveAppliesTheInsertHooksAroundTheWrite(): void
+    {
+        $feature    = new RecordingRowGatewayHookFeature();
+        $rowGateway = new RowGateway(
+            'id',
+            'foo',
+            $this->recordingAdapter([['id' => 42, 'name' => 'foo']], 42),
+            $feature,
+        );
+        $rowGateway->populate(['name' => 'foo']);
+
+        $rowGateway->save();
+
+        static::assertSame(
+            [
+                ['preSave', [false, ['name' => 'foo']]],
+                ['postSave', [1, ['id' => 42], false]],
+            ],
+            $feature->calls,
+        );
+    }
+
+    #[Test]
+    public function saveAppliesTheUpdateHooksAroundTheWrite(): void
+    {
+        $feature    = new RecordingRowGatewayHookFeature();
+        $rowGateway = new RowGateway(
+            'id',
+            'foo',
+            $this->recordingAdapter([['id' => 6, 'name' => 'bar']]),
+            $feature,
+        );
+        $rowGateway->populate(['id' => 6, 'name' => 'foo'], true);
+        $rowGateway->name = 'bar';
+
+        $rowGateway->save();
+
+        static::assertSame(
+            [
+                ['preSave', [true, ['id' => 6, 'name' => 'bar']]],
+                ['postSave', [1, ['id' => 6], true]],
+            ],
+            $feature->calls,
+        );
     }
 
     #[Test]
@@ -619,6 +630,17 @@ final class AbstractRowGatewayTest extends TestCase
         $this->rowGateway->save();
 
         static::assertEquals(['one' => 1, 'two' => 2, 'name' => 'bar'], $this->rowGateway->toArray());
+    }
+
+    #[Test]
+    public function tablePropertyCannotBeSetToNull(): void
+    {
+        static::expectException(TypeError::class);
+
+        $rowGateway = new RowGateway('id', 'temp_table', $this->mockAdapter);
+
+        $refRowGateway = new ReflectionObject($rowGateway);
+        $refRowGateway->getProperty('table')->setValue($rowGateway, null);
     }
 
     #[Test]

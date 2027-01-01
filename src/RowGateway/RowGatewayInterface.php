@@ -17,10 +17,10 @@ use PhpDb\Sql\TableIdentifier;
  * @phpstan-import-type ColumnValue from AbstractSql
  * @property array<array-key, ColumnValue> $data
  * @property FeatureSet|null $featureSet
- * @property list<string>|null $primaryKeyColumn
+ * @property non-empty-list<non-empty-string> $primaryKeyColumn
  * @property array<string, ColumnValue>|null $primaryKeyData
- * @property Sql|null $sql
- * @property TableIdentifier|string|null $table
+ * @property Sql $sql
+ * @property TableIdentifier|string $table
  * @method FeatureSet|null getFeatureSet()
  */
 interface RowGatewayInterface extends RowPrototypeInterface

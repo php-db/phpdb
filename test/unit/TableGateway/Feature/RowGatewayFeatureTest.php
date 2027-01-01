@@ -198,6 +198,23 @@ class RowGatewayFeatureTest extends TestCase
     }
 
     #[Test]
+    public function postInitializeThrowsWhenMetadataPrimaryKeyIsAnEmptyString(): void
+    {
+        $resultSet = $this->createInitialResultSet();
+
+        $feature = new RowGatewayFeature();
+        $feature->setTargetGateway($this->createTableGatewayMock(
+            $resultSet,
+            $this->createMetadataFeatureSet(['primaryKey' => '']),
+        ));
+
+        static::expectException(RuntimeException::class);
+        static::expectExceptionMessage(RuntimeException::UNUSABLE_PRIMARY_KEY);
+
+        $feature->postInitialize();
+    }
+
+    #[Test]
     public function postInitializeThrowsWhenMetadataPrimaryKeyIsUnusable(): void
     {
         $resultSet = $this->createInitialResultSet();
@@ -262,6 +279,20 @@ class RowGatewayFeatureTest extends TestCase
         self::expectExceptionMessage(
             'The table gateway must reference a named table before a RowGateway prototype can be created.',
         );
+
+        $feature->postInitialize();
+    }
+
+    #[Test]
+    public function postInitializeThrowsWhenThePrimaryKeyArgumentIsAnEmptyString(): void
+    {
+        $resultSet = $this->createInitialResultSet();
+
+        $feature = new RowGatewayFeature('');
+        $feature->setTargetGateway($this->createTableGatewayMock($resultSet));
+
+        static::expectException(RuntimeException::class);
+        static::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY);
 
         $feature->postInitialize();
     }

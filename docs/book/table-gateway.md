@@ -226,6 +226,9 @@ $table = new TableGateway('artist', $adapter, new Feature\MetadataFeature());
 
 ### EventFeature
 
+> **Deprecated:** Use [EventDispatcherFeature](event-dispatcher.md) instead. `EventFeature` will
+> be removed in the next major release.
+
 Compose a
 [laminas-eventmanager](https://github.com/laminas/laminas-eventmanager)
 `EventManager` instance and attach listeners to lifecycle events. See the

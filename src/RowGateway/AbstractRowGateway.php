@@ -29,10 +29,10 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
 {
     protected bool $isInitialized = false;
 
-    protected TableIdentifier|string|null $table = null;
+    protected TableIdentifier|string $table;
 
-    /** @var list<string>|null */
-    protected ?array $primaryKeyColumn = null;
+    /** @var non-empty-list<non-empty-string> */
+    protected array $primaryKeyColumn;
 
     /** @var array<string, ColumnValue>|null */
     protected ?array $primaryKeyData = null;
@@ -40,7 +40,7 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     /** @var array<array-key, ColumnValue> */
     protected array $data = [];
 
-    protected ?Sql $sql = null;
+    protected Sql $sql;
 
     protected ?Feature\FeatureSet $featureSet = null;
 
@@ -60,11 +60,13 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     {
         $this->initialize();
 
-        $sql   = $this->requireSql();
+        $sql   = $this->sql;
         $where = [];
-        foreach ($this->requirePrimaryKeyColumn() as $pkColumn) {
+        foreach ($this->primaryKeyColumn as $pkColumn) {
             $where[$pkColumn] = $this->primaryKeyData[$pkColumn] ?? null;
         }
+
+        $this->featureSet?->apply('preDelete', [$where]);
 
         // @todo determine if we need to do a select to ensure 1 row will be affected
 
@@ -74,6 +76,8 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
         if (1 === $rowsAffected) {
             $this->primaryKeyData = null;
         }
+
+        $this->featureSet?->apply('postDelete', [$where, $rowsAffected]);
 
         return $rowsAffected;
     }
@@ -119,13 +123,6 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
         }
 
         $this->featureSet?->setRowGateway($this)->apply('preInitialize', []);
-
-        if (null === $this->table) {
-            throw Exception\RuntimeException::forMissingTable();
-        }
-
-        $this->requirePrimaryKeyColumn();
-        $this->requireSql();
 
         $this->featureSet?->apply('postInitialize', []);
 
@@ -231,9 +228,12 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     {
         $this->initialize();
 
-        $sql = $this->requireSql();
+        $sql    = $this->sql;
+        $update = $this->rowExistsInDatabase();
 
-        [$rowsAffected, $where] = $this->rowExistsInDatabase()
+        $this->featureSet?->apply('preSave', [$update, $this->data]);
+
+        [$rowsAffected, $where] = $update
             ? $this->updateRow($sql)
             : $this->insertRow($sql);
 
@@ -244,6 +244,8 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
         }
 
         $this->populate($rowData, true);
+
+        $this->featureSet?->apply('postSave', [$rowsAffected, $where, $update]);
 
         return $rowsAffected;
     }
@@ -263,7 +265,7 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     protected function processPrimaryKeyData(): void
     {
         $primaryKeyData = [];
-        foreach ($this->requirePrimaryKeyColumn() as $column) {
+        foreach ($this->primaryKeyColumn as $column) {
             $primaryKeyData[$column] = $this->data[$column]
                 ?? throw Exception\RuntimeException::forMissingPrimaryKeyData($column);
         }
@@ -288,16 +290,14 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
      */
     private function insertRow(Sql $sql): array
     {
-        $primaryKeyColumn = $this->requirePrimaryKeyColumn();
-
         $insert = $sql->insert();
         $insert->values($this->data);
 
         $result = $this->executeStatement($sql->prepareStatementForSqlObject($insert));
-        $this->processInsertedPrimaryKey($primaryKeyColumn, $result->getGeneratedValue());
+        $this->processInsertedPrimaryKey($this->primaryKeyColumn, $result->getGeneratedValue());
 
         $where = [];
-        foreach ($primaryKeyColumn as $pkColumn) {
+        foreach ($this->primaryKeyColumn as $pkColumn) {
             $where[$pkColumn] = $this->primaryKeyData[$pkColumn] ?? null;
         }
 
@@ -307,7 +307,7 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     /**
      * Takes a single-column primary key from the generated value, or every column from the row data.
      *
-     * @param list<string> $primaryKeyColumn
+     * @param non-empty-list<non-empty-string> $primaryKeyColumn
      *
      * @throws Exception\RuntimeException
      */
@@ -323,29 +323,6 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
     }
 
     /**
-     * An empty column list counts as missing: it would delete or update every row in the table.
-     *
-     * @return non-empty-list<string>
-     *
-     * @throws Exception\RuntimeException
-     */
-    private function requirePrimaryKeyColumn(): array
-    {
-        $primaryKeyColumn = $this->primaryKeyColumn ?? [];
-        if ([] === $primaryKeyColumn) {
-            throw Exception\RuntimeException::forMissingPrimaryKeyColumn();
-        }
-
-        return $primaryKeyColumn;
-    }
-
-    /** @throws Exception\RuntimeException */
-    private function requireSql(): Sql
-    {
-        return $this->sql ?? throw Exception\RuntimeException::forMissingSqlObject();
-    }
-
-    /**
      * Updates the row and returns the affected row count with the WHERE that reselects it.
      *
      * @return array{int, array<string, ColumnValue>}
@@ -355,7 +332,7 @@ abstract class AbstractRowGateway implements ArrayAccess, Countable, RowGatewayI
      */
     private function updateRow(Sql $sql): array
     {
-        $primaryKeyColumn = $this->requirePrimaryKeyColumn();
+        $primaryKeyColumn = $this->primaryKeyColumn;
         $primaryKeyData   = $this->primaryKeyData ?? [];
         $data             = $this->data;
         $where            = [];

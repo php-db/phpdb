@@ -21,9 +21,9 @@ class RowGateway extends AbstractRowGateway
     /**
      * Constructor
      *
-     * @param list<string>|string|null $primaryKeyColumn
-     * @psalm-param list<string>|string|null $primaryKeyColumn
-     * @phpstan-param list<string>|string|null $primaryKeyColumn
+     * @param list<non-empty-string>|non-empty-string $primaryKeyColumn
+     * @psalm-param list<non-empty-string>|non-empty-string $primaryKeyColumn
+     * @phpstan-param list<non-empty-string>|non-empty-string $primaryKeyColumn
      * @param FeatureSet|FeatureInterface<RowGatewayInterface>|array<array-key, FeatureInterface<RowGatewayInterface>>|null $features
      * @psalm-param FeatureSet|FeatureInterface<RowGatewayInterface>|array<array-key, FeatureInterface<RowGatewayInterface>>|null $features
      * @phpstan-param FeatureSet|FeatureInterface<RowGatewayInterface>|array<array-key, FeatureInterface<RowGatewayInterface>>|null $features
@@ -32,16 +32,26 @@ class RowGateway extends AbstractRowGateway
      * @throws Exception\RuntimeException
      */
     public function __construct(
-        array|string|null $primaryKeyColumn,
+        array|string $primaryKeyColumn,
         TableIdentifier|string $table,
         Sql|AdapterInterface $adapterOrSql,
         FeatureSet|FeatureInterface|array|null $features = null,
     ) {
         // setup primary key
         if (is_string($primaryKeyColumn)) {
-            $primaryKeyColumn = '' === $primaryKeyColumn ? null : [$primaryKeyColumn];
+            $primaryKeyColumn = [$primaryKeyColumn];
         }
-        $this->primaryKeyColumn = $primaryKeyColumn;
+
+        if ([] === $primaryKeyColumn) {
+            throw Exception\RuntimeException::forMissingPrimaryKeyColumn();
+        }
+
+        $columns = [];
+        foreach ($primaryKeyColumn as $column) {
+            $columns[] = $this->validateColumnName($column);
+        }
+
+        $this->primaryKeyColumn = $columns;
 
         // set table
         $this->table = $table;
@@ -60,5 +70,19 @@ class RowGateway extends AbstractRowGateway
         };
 
         $this->initialize();
+    }
+
+    /**
+     * @return non-empty-string
+     *
+     * @throws Exception\RuntimeException
+     */
+    private function validateColumnName(mixed $column): string
+    {
+        if (! is_string($column) || '' === $column) {
+            throw Exception\RuntimeException::forMissingPrimaryKeyColumn();
+        }
+
+        return $column;
     }
 }

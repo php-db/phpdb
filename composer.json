@@ -40,11 +40,13 @@
         "php-db/phpdb-qa-tools": "0.1.x-dev",
         "phpbench/phpbench": "^1.4",
         "phpunit/phpunit": "^11.5.42",
+        "psr/event-dispatcher": "^1.0",
         "rector/rector": "^2.0"
     },
     "suggest": {
         "laminas/laminas-eventmanager": "Laminas\\EventManager component",
-        "laminas/laminas-hydrator": "(^5.0.0) Laminas\\Hydrator component for using HydratingResultSets"
+        "laminas/laminas-hydrator": "(^5.0.0) Laminas\\Hydrator component for using HydratingResultSets",
+        "phly/phly-event-dispatcher": "A PSR-14 event dispatcher implementation usable with the table gateway EventDispatcherFeature"
     },
     "autoload": {
         "psr-4": {

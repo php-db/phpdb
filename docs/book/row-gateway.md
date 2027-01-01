@@ -71,6 +71,13 @@ $artistRow->name = 'New Name';
 $artistRow->save();
 ```
 
+## Lifecycle events
+
+`RowGateway` accepts features in its constructor. Pass a
+`PhpDb\RowGateway\Feature\EventDispatcherFeature` to publish the `preSave`, `postSave`,
+`preDelete` and `postDelete` hooks as PSR-14 events. See
+[Event dispatcher features](event-dispatcher.md#row-gateway-usage) for the event payloads.
+
 ## ActiveRecord Style Objects
 
 If you wish to have custom behaviour in your `RowGateway` objects &mdash;
