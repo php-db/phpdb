@@ -25,6 +25,10 @@ use function strtolower;
  *
  * @extends AbstractConnection<PDO>
  *
+ * @phpstan-type PdoDriverOptions = array<int, non-empty-string|int|bool>
+ * @psalm-type PdoDriverOptions = array<int, non-empty-string|int|bool>
+ * @type PdoDriverOptions = array<int, non-empty-string|int|bool>
+ *
  * @psalm-import-type ConnectionParameters from ConnectionInterface
  */
 abstract class AbstractPdoConnection extends AbstractConnection implements
