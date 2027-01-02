@@ -9,7 +9,7 @@ use PhpDb\Exception;
 /**
  * @api
  *
- * @template TConnection of object|resource = object|resource The native connection handle
+ * @template TResource of object|resource = object|resource The native connection handle
  * @template TStatement of object|resource = object|resource The native prepared statement handle
  * @template TResult of object|resource = object|resource The native result handle
  */
@@ -49,7 +49,7 @@ interface DriverInterface
     /**
      * Get connection
      *
-     * @return ConnectionInterface<TConnection>
+     * @return ConnectionInterface<TResource>
      */
     public function getConnection(): ConnectionInterface;
 

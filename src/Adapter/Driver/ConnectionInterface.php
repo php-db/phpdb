@@ -9,7 +9,7 @@ use PhpDb\Adapter\SchemaAwareInterface;
 /**
  * @api
  *
- * @template TConnection of object|resource = object|resource The native connection handle
+ * @template TResource of object|resource = object|resource The native connection handle
  *
  * @psalm-type ConnectionParameters = array<string, mixed>
  */
@@ -38,7 +38,7 @@ interface ConnectionInterface extends SchemaAwareInterface
     /**
      * Get resource
      *
-     * @return TConnection|null
+     * @return TResource|null
      */
     public function getResource(): mixed;
 
