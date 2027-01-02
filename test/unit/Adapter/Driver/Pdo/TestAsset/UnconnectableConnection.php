@@ -30,4 +30,10 @@ final class UnconnectableConnection extends AbstractPdoConnection
     {
         return null;
     }
+
+    #[Override]
+    public function validateDsn(string $dsn): string
+    {
+        return $dsn;
+    }
 }

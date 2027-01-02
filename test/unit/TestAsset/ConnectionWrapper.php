@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpDbTest\TestAsset;
 
+use Override;
 use PDO;
 use PhpDb\Adapter\Driver\ConnectionInterface;
 use PhpDb\Adapter\Driver\Pdo\AbstractPdoConnection;
@@ -37,5 +38,11 @@ final class ConnectionWrapper extends AbstractPdoConnection
     public function getNestedTransactionsCount(): int
     {
         return $this->nestedTransactionsCount;
+    }
+
+    #[Override]
+    public function validateDsn(string $dsn): string
+    {
+        return $dsn;
     }
 }
