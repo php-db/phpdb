@@ -61,13 +61,6 @@ final class TestConnection extends AbstractPdoConnection
         return $this->resource?->lastInsertId($name) ?? null;
     }
 
-    /** @return array<non-empty-string, non-empty-string>|null */
-    #[Override]
-    protected function parseDsn(string $dsn): ?array
-    {
-        return null;
-    }
-
     private function buildDsn(): string
     {
         $pdoDriver = $this->connectionParameters['pdodriver'] ?? 'sqlite';

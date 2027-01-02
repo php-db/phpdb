@@ -207,23 +207,6 @@ abstract class AbstractPdoConnection extends AbstractConnection implements
     }
 
     /**
-     * Parse this driver's DSN and return the parameters it carries.
-     *
-     * Every PDO driver defines its own DSN grammar and key set, so parsing and validity live with
-     * the driver. Return null when the DSN is malformed, names another driver, or lacks what the
-     * driver needs to connect.
-     *
-     * @return array<non-empty-string, non-empty-string>|null
-     */
-    abstract protected function parseDsn(string $dsn): ?array;
-
-    /** Whether the DSN is valid for this driver and carries the minimum it needs to connect. */
-    protected function dsnIsValid(string $dsn): bool
-    {
-        return null !== $this->parseDsn($dsn);
-    }
-
-    /**
      * Connect if needed and return the PDO resource.
      *
      * @throws Exception\RuntimeException When connecting did not produce a PDO resource.
