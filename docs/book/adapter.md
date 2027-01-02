@@ -300,12 +300,12 @@ generics, so each driver can state its real types instead of a generic
 `resource`. Each template defaults to `object|resource`, so code that uses the
 interfaces without type arguments keeps the broad type.
 
-| Interface             | Template                                 | Typed members                                            |
-|-----------------------|------------------------------------------|----------------------------------------------------------|
-| `ConnectionInterface` | `TConnection`                            | `getResource()`                                          |
-| `StatementInterface`  | `TStatement`                             | `getResource()`                                          |
-| `ResultInterface`     | `TResult`                                | `getResource()`                                          |
-| `DriverInterface`     | `TConnection`, `TStatement`, `TResult`   | `getConnection()`, `createStatement()`, `createResult()` |
+| Interface             | Template                             | Typed members                                            |
+|-----------------------|--------------------------------------|----------------------------------------------------------|
+| `ConnectionInterface` | `TResource`                          | `getResource()`                                          |
+| `StatementInterface`  | `TStatement`                         | `getResource()`                                          |
+| `ResultInterface`     | `TResult`                            | `getResource()`                                          |
+| `DriverInterface`     | `TResource`, `TStatement`, `TResult` | `getConnection()`, `createStatement()`, `createResult()` |
 
 A driver package declares its types with `@implements`:
 

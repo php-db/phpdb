@@ -11,10 +11,12 @@ use PhpDb\Adapter\Profiler\ProfilerInterface;
 /**
  * @api
  *
- * @template TConnection of object|resource = object|resource The native connection handle
+ * @template TResource of object|resource = object|resource The native connection handle
  *
- * @implements ConnectionInterface<TConnection>
+ * @implements ConnectionInterface<TResource>
  *
+ * @import-type ConnectionParameters from ConnectionInterface
+ * @phpstan-import-type ConnectionParameters from ConnectionInterface
  * @psalm-import-type ConnectionParameters from ConnectionInterface
  */
 abstract class AbstractConnection implements ConnectionInterface, ProfilerAwareInterface
@@ -37,7 +39,7 @@ abstract class AbstractConnection implements ConnectionInterface, ProfilerAwareI
      * property types are invariant, so a driver narrows it where it reads it, not by
      * redeclaring it.
      *
-     * @var TConnection|null
+     * @var TResource|null
      */
     protected mixed $resource = null;
 
@@ -74,7 +76,7 @@ abstract class AbstractConnection implements ConnectionInterface, ProfilerAwareI
     }
 
     /**
-     * @return TConnection|null
+     * @return TResource|null
      */
     #[Override]
     public function getResource(): mixed
