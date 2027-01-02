@@ -15,6 +15,8 @@ use PhpDb\Adapter\Profiler\ProfilerInterface;
  *
  * @implements ConnectionInterface<TResource>
  *
+ * @import-type ConnectionParameters from ConnectionInterface
+ * @phpstan-import-type ConnectionParameters from ConnectionInterface
  * @psalm-import-type ConnectionParameters from ConnectionInterface
  */
 abstract class AbstractConnection implements ConnectionInterface, ProfilerAwareInterface

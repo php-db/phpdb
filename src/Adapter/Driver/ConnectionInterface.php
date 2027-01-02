@@ -11,7 +11,45 @@ use PhpDb\Adapter\SchemaAwareInterface;
  *
  * @template TResource of object|resource = object|resource The native connection handle
  *
- * @psalm-type ConnectionParameters = array<string, mixed>
+ * @type ConnectionParameters = array{
+ *     dsn?: non-empty-string, driver?: non-empty-string,
+ *     host?: string, hostname?: string, port?: int,
+ *     dbname?: string, database?: string, db?: string, schema?: string,
+ *     username?: string, user?: string,
+ *     password?: string|null, passwd?: string|null, pw?: string|null,
+ *     charset?: string, unix_socket?: string, socket?: string,
+ *     version?: string, sslmode?: string,
+ *     use_ssl?: bool, ca_cert?: string, ca_path?: string, cipher?: string,
+ *     client_cert?: string, client_key?: string,
+ *     driver_options?: array<int, non-empty-string|int|bool>,
+ *     ...<array-key, mixed>
+ * }
+ * @phpstan-type ConnectionParameters = array{
+ *     dsn?: non-empty-string, driver?: non-empty-string,
+ *     host?: string, hostname?: string, port?: int,
+ *     dbname?: string, database?: string, db?: string, schema?: string,
+ *     username?: string, user?: string,
+ *     password?: string|null, passwd?: string|null, pw?: string|null,
+ *     charset?: string, unix_socket?: string, socket?: string,
+ *     version?: string, sslmode?: string,
+ *     use_ssl?: bool, ca_cert?: string, ca_path?: string, cipher?: string,
+ *     client_cert?: string, client_key?: string,
+ *     driver_options?: array<int, non-empty-string|int|bool>,
+ *     ...<array-key, mixed>
+ * }
+ * @psalm-type ConnectionParameters = array{
+ *     dsn?: non-empty-string, driver?: non-empty-string,
+ *     host?: string, hostname?: string, port?: int,
+ *     dbname?: string, database?: string, db?: string, schema?: string,
+ *     username?: string, user?: string,
+ *     password?: string|null, passwd?: string|null, pw?: string|null,
+ *     charset?: string, unix_socket?: string, socket?: string,
+ *     version?: string, sslmode?: string,
+ *     use_ssl?: bool, ca_cert?: string, ca_path?: string, cipher?: string,
+ *     client_cert?: string, client_key?: string,
+ *     driver_options?: array<int, non-empty-string|int|bool>,
+ *     ...<array-key, mixed>
+ * }
  */
 interface ConnectionInterface extends SchemaAwareInterface
 {
