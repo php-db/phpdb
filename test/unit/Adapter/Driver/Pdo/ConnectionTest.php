@@ -13,7 +13,6 @@ use PhpDb\Adapter\Driver\PdoDriverInterface;
 use PhpDb\Adapter\Exception\InvalidQueryException;
 use PhpDb\Adapter\Exception\RuntimeException;
 use PhpDb\Adapter\Profiler\ProfilerInterface;
-use PhpDbTest\Adapter\Driver\Pdo\TestAsset\DsnParsingConnection;
 use PhpDbTest\Adapter\Driver\Pdo\TestAsset\SqliteMemoryPdo;
 use PhpDbTest\Adapter\Driver\Pdo\TestAsset\TestConnection;
 use PhpDbTest\Adapter\Driver\Pdo\TestAsset\TestPdo;
@@ -37,7 +36,6 @@ use ReflectionProperty;
 #[CoversMethod(AbstractPdoConnection::class, 'prepare')]
 #[CoversMethod(AbstractPdoConnection::class, 'getConnectedResource')]
 #[CoversMethod(AbstractPdoConnection::class, 'getDriver')]
-#[CoversMethod(AbstractPdoConnection::class, 'dsnIsValid')]
 #[Group('unit')]
 final class ConnectionTest extends TestCase
 {
@@ -96,16 +94,6 @@ final class ConnectionTest extends TestCase
         $connection = new TestConnection($pdo);
 
         static::assertTrue($connection->isConnected());
-    }
-
-    #[Test]
-    public function dsnIsValidReflectsWhatParseDsnReturns(): void
-    {
-        $valid = new DsnParsingConnection(['host' => 'localhost', 'dbname' => 'test']);
-        static::assertTrue($valid->exposesDsnValidity('mysql:host=localhost;dbname=test'));
-
-        $invalid = new DsnParsingConnection(null);
-        static::assertFalse($invalid->exposesDsnValidity('not-a-dsn'));
     }
 
     #[Test]

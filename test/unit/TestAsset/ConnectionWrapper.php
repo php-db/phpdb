@@ -38,10 +38,4 @@ final class ConnectionWrapper extends AbstractPdoConnection
     {
         return $this->nestedTransactionsCount;
     }
-
-    /** @return array<non-empty-string, non-empty-string>|null */
-    protected function parseDsn(string $dsn): ?array
-    {
-        return null;
-    }
 }
