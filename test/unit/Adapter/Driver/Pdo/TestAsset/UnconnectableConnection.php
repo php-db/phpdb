@@ -30,4 +30,11 @@ final class UnconnectableConnection extends AbstractPdoConnection
     {
         return null;
     }
+
+    /** @return array<non-empty-string, non-empty-string>|null */
+    #[Override]
+    protected function parseDsn(string $dsn): ?array
+    {
+        return null;
+    }
 }
