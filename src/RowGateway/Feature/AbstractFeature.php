@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace PhpDb\RowGateway\Feature;
 
 use Override;
+use PhpDb\Feature\FeatureInterface;
 use PhpDb\RowGateway\AbstractRowGateway;
 use PhpDb\RowGateway\Exception;
 use PhpDb\RowGateway\Exception\RuntimeException;
+use PhpDb\RowGateway\RowGatewayInterface;
 
 /**
  * @api
+ * @implements FeatureInterface<RowGatewayInterface>
+ * @psalm-implements FeatureInterface<RowGatewayInterface>
+ * @phpstan-implements FeatureInterface<RowGatewayInterface>
  */
 abstract class AbstractFeature extends AbstractRowGateway implements FeatureInterface
 {
-    protected AbstractRowGateway $rowGateway;
+    protected RowGatewayInterface $rowGateway;
 
     /** @var array<string, mixed> */
     protected array $sharedData = [];
@@ -42,8 +47,8 @@ abstract class AbstractFeature extends AbstractRowGateway implements FeatureInte
     }
 
     #[Override]
-    public function setRowGateway(AbstractRowGateway $rowGateway): void
+    public function setTargetGateway(mixed $gateway): void
     {
-        $this->rowGateway = $rowGateway;
+        $this->rowGateway = $gateway;
     }
 }

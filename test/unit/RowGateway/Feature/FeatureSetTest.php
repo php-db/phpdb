@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace PhpDbTest\RowGateway\Feature;
 
+use PhpDb\Feature\FeatureInterface;
 use PhpDb\RowGateway\AbstractRowGateway;
 use PhpDb\RowGateway\Feature\AbstractFeature;
-use PhpDb\RowGateway\Feature\FeatureInterface;
 use PhpDb\RowGateway\Feature\FeatureSet;
 use PhpDbTest\RowGateway\Feature\TestAsset\TestRowGatewayFeature;
 use PHPUnit\Framework\Attributes\Test;
@@ -37,7 +37,7 @@ class FeatureSetTest extends TestCase
 
         $feature = $this->createMock(AbstractFeature::class);
         $feature->expects($this->once())
-            ->method('setRowGateway')
+            ->method('setTargetGateway')
             ->with($rowGateway);
 
         $featureSet = new FeatureSet();
@@ -213,7 +213,7 @@ class FeatureSetTest extends TestCase
 
         $feature = $this->createMock(AbstractFeature::class);
         $feature->expects($this->once())
-            ->method('setRowGateway')
+            ->method('setTargetGateway')
             ->with($rowGateway);
 
         $featureSet = new FeatureSet([$feature]);

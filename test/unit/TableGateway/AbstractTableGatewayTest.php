@@ -354,35 +354,15 @@ final class AbstractTableGatewayTest extends TestCase
     }
 
     #[Test]
-    public function getFeatureSetCreatesOneBoundToTheGatewayWhenNoneIsConfigured(): void
-    {
-        $gateway = $this->featurelessGateway();
-        $feature = new TestTableGatewayFeature();
-
-        $gateway->getFeatureSet()->addFeature($feature);
-
-        static::assertSame($gateway, $feature->receivedTableGateway());
-    }
-
-    #[Test]
-    public function getFeatureSetCreatesOneWhenAnInitializedSubclassLeftItUnset(): void
-    {
-        $gateway = $this->featurelessGateway();
-        (new ReflectionClass(AbstractTableGateway::class))->getProperty('isInitialized')
-            ->setValue($gateway, true);
-        $feature = new TestTableGatewayFeature();
-
-        $gateway->getFeatureSet()->addFeature($feature);
-
-        static::assertSame($gateway, $feature->receivedTableGateway());
-    }
-
-    #[Test]
-    public function getFeatureSetReturnsTheSameCreatedFeatureSetOnEveryCall(): void
+    public function getFeatureSetReturnsNullWhenNoneIsConfigured(): void
     {
         $gateway = $this->featurelessGateway();
 
-        static::assertSame($gateway->getFeatureSet(), $gateway->getFeatureSet());
+        static::assertNull($gateway->getFeatureSet());
+        static::assertNull(
+            (new ReflectionClass(AbstractTableGateway::class))->getProperty('featureSet')
+                ->getValue($gateway),
+        );
     }
 
     #[Test]
@@ -491,16 +471,12 @@ final class AbstractTableGatewayTest extends TestCase
         // First initialization
         $stub->initialize();
         static::assertTrue($stub->isInitialized());
+        static::assertNull($tgReflection->getProperty('featureSet')->getValue($stub));
 
-        // Get the featureSet that was created during first init
-        $featureSetProp     = $tgReflection->getProperty('featureSet');
-        $originalFeatureSet = $featureSetProp->getValue($stub);
-
-        // Second initialization should early return (line 69)
+        // Second initialization must early return before touching the cleared adapter
+        $adapterProp->setValue($stub, null);
         $stub->initialize();
-
-        // Verify featureSet is still the same object (proving early return was taken)
-        static::assertSame($originalFeatureSet, $featureSetProp->getValue($stub));
+        static::assertTrue($stub->isInitialized());
     }
 
     #[Test]
@@ -781,14 +757,13 @@ final class AbstractTableGatewayTest extends TestCase
     /** @param list<mixed> $arguments */
     #[Test]
     #[DataProvider('executeHookProvider')]
-    public function operationsCreateAnEmptyFeatureSetWhenNoneIsConfigured(string $method, array $arguments): void
+    public function operationsDoNotCreateAFeatureSetWhenNoneIsConfigured(string $method, array $arguments): void
     {
         $gateway = $this->featurelessGateway();
 
         $gateway->{$method}(...$arguments);
 
-        static::assertInstanceOf(
-            FeatureSet::class,
+        static::assertNull(
             (new ReflectionClass(AbstractTableGateway::class))->getProperty('featureSet')
                 ->getValue($gateway),
         );

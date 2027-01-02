@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace PhpDbTest\TableGateway\Feature;
 
 use PhpDb\Adapter\AdapterInterface;
-use PhpDb\TableGateway\AbstractTableGateway;
+use PhpDb\Sql\Sql;
 use PhpDb\TableGateway\Exception\RuntimeException;
 use PhpDb\TableGateway\Feature\GlobalAdapterFeature;
+use PhpDb\TableGateway\TableGateway;
 use PhpDbTest\TableGateway\Feature\TestAsset\TestGlobalAdapterFeatureSubclass;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
@@ -42,24 +42,16 @@ class GlobalAdapterFeatureTest extends TestCase
     #[Test]
     public function preInitializeSetsAdapterOnTableGateway(): void
     {
-        $adapter = $this->createMock(AdapterInterface::class);
-        GlobalAdapterFeature::setStaticAdapter($adapter);
+        $initialAdapter = $this->createMock(AdapterInterface::class);
+        $staticAdapter  = $this->createMock(AdapterInterface::class);
+        GlobalAdapterFeature::setStaticAdapter($staticAdapter);
 
-        /** @var AbstractTableGateway&MockObject $tableGatewayMock */
-        $tableGatewayMock = $this->getMockBuilder(AbstractTableGateway::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $tableGateway = new TableGateway('foo', $initialAdapter, new GlobalAdapterFeature());
 
-        $feature = new GlobalAdapterFeature();
-        $feature->setTableGateway($tableGatewayMock);
-
-        $feature->preInitialize();
-
-        // Verify adapter was set on table gateway
-        $reflection = new ReflectionProperty(AbstractTableGateway::class, 'adapter');
-        $result     = $reflection->getValue($tableGatewayMock);
-
-        static::assertSame($adapter, $result);
+        static::assertSame($staticAdapter, $tableGateway->getAdapter());
+        $sql = $tableGateway->getSql();
+        static::assertInstanceOf(Sql::class, $sql);
+        static::assertSame('foo', $sql->getTable());
     }
 
     #[Test]

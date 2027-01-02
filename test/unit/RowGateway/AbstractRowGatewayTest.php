@@ -189,35 +189,21 @@ final class AbstractRowGatewayTest extends TestCase
     }
 
     #[Test]
-    public function initializeCreatesAnEmptyFeatureSetWhenNoneIsConfigured(): void
-    {
-        $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)->onlyMethods([])->getMock();
-
-        $refRowGateway = new ReflectionObject($rowGateway);
-        $refRowGateway->getProperty('table')->setValue($rowGateway, 'foo');
-        $refRowGateway->getProperty('primaryKeyColumn')->setValue($rowGateway, ['id']);
-        $refRowGateway->getProperty('sql')->setValue($rowGateway, new Sql($this->mockAdapter));
-
-        $rowGateway->populate(['id' => 1, 'name' => 'test'], true);
-
-        static::assertInstanceOf(FeatureSet::class, $refRowGateway->getProperty('featureSet')->getValue($rowGateway));
-    }
-
-    #[Test]
     public function initializeEarlyReturnWhenAlreadyInitialized(): void
     {
-        $rowGateway = new RowGateway('id', 'test_table', $this->mockAdapter);
-
-        $refRowGateway      = new ReflectionObject($rowGateway);
-        $featureSetProp     = $refRowGateway->getProperty('featureSet');
-        $originalFeatureSet = $featureSetProp->getValue($rowGateway);
-
+        $rowGateway        = new RowGateway('id', 'test_table', $this->mockAdapter);
+        $refRowGateway     = new ReflectionObject($rowGateway);
         $isInitializedProp = $refRowGateway->getProperty('isInitialized');
         static::assertTrue($isInitializedProp->getValue($rowGateway));
 
+        $featureSet = $this->createMock(FeatureSet::class);
+        $featureSet->expects($this->never())->method('setRowGateway');
+        $featureSet->expects($this->never())->method('apply');
+        $refRowGateway->getProperty('featureSet')->setValue($rowGateway, $featureSet);
+
         $rowGateway->populate(['id' => 2, 'name' => 'bar'], true);
 
-        static::assertSame($originalFeatureSet, $featureSetProp->getValue($rowGateway));
+        static::assertSame($featureSet, $refRowGateway->getProperty('featureSet')->getValue($rowGateway));
     }
 
     #[Test]
@@ -699,7 +685,7 @@ final class AbstractRowGatewayTest extends TestCase
      */
     private function recordingAdapter(
         array $rows,
-        int|string|null $generatedValue = null,
+        string|int|null $generatedValue = null,
         int $affectedRows = 1,
     ): Adapter {
         $driver = $this->createStub(DriverInterface::class);

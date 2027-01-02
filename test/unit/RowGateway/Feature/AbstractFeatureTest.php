@@ -47,14 +47,14 @@ class AbstractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function setRowGateway(): void
+    public function setTargetGateway(): void
     {
         /** @var AbstractRowGateway&MockObject $rowGateway */
         $rowGateway = $this->getMockBuilder(AbstractRowGateway::class)
             ->disableOriginalConstructor()
             ->getMock();
 
-        $this->feature->setRowGateway($rowGateway);
+        $this->feature->setTargetGateway($rowGateway);
 
         // Use reflection to verify the rowGateway was set
         $reflection = new ReflectionProperty(AbstractFeature::class, 'rowGateway');

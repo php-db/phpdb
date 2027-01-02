@@ -65,7 +65,7 @@ final class SequenceFeatureTest extends TestCase
     public function lastSequenceId(string $platformName): void
     {
         $tableGateway = $this->createTableGatewayWithPlatform($platformName, 55);
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
 
         $result = $this->feature->lastSequenceId();
 
@@ -104,7 +104,7 @@ final class SequenceFeatureTest extends TestCase
             ->onlyMethods([])
             ->getMock();
 
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
         $this->feature->lastSequenceId();
     }
 
@@ -112,7 +112,7 @@ final class SequenceFeatureTest extends TestCase
     public function lastSequenceIdThrowsExceptionForUnsupportedPlatform(): void
     {
         $tableGateway = $this->createTableGatewayWithPlatform('MySQL');
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::UNSUPPORTED_LAST_SEQUENCE_PLATFORM);
@@ -123,7 +123,7 @@ final class SequenceFeatureTest extends TestCase
     #[Test]
     public function lastSequenceIdThrowsWhenSequenceHasNoCurrentValue(): void
     {
-        $this->feature->setTableGateway($this->createTableGatewayReturning('Oracle', []));
+        $this->feature->setTargetGateway($this->createTableGatewayReturning('Oracle', []));
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_CURRENT_SEQUENCE_VALUE);
@@ -134,7 +134,7 @@ final class SequenceFeatureTest extends TestCase
     #[Test]
     public function lastSequenceIdThrowsWhenStatementProducesNoResult(): void
     {
-        $this->feature->setTableGateway($this->createTableGatewayReturning('Oracle', null));
+        $this->feature->setTargetGateway($this->createTableGatewayReturning('Oracle', null));
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_SEQUENCE_RESULT);
@@ -181,14 +181,14 @@ final class SequenceFeatureTest extends TestCase
             ->setConstructorArgs(['table', $adapter])
             ->onlyMethods([])
             ->getMock();
-        $this->feature->setTableGateway($this->tableGateway);
+        $this->feature->setTargetGateway($this->tableGateway);
         $this->feature->nextSequenceId();
     }
 
     #[Test]
     public function nextSequenceIdReturnsNullWhenSequenceValueIsNotAnInteger(): void
     {
-        $this->feature->setTableGateway($this->createTableGatewayReturning('Oracle', ['nextval' => 'abc']));
+        $this->feature->setTargetGateway($this->createTableGatewayReturning('Oracle', ['nextval' => 'abc']));
 
         static::assertNull($this->feature->nextSequenceId());
     }
@@ -197,7 +197,7 @@ final class SequenceFeatureTest extends TestCase
     public function nextSequenceIdThrowsExceptionForUnsupportedPlatform(): void
     {
         $tableGateway = $this->createTableGatewayWithPlatform('MySQL');
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::UNSUPPORTED_NEXT_SEQUENCE_PLATFORM);
@@ -208,7 +208,7 @@ final class SequenceFeatureTest extends TestCase
     #[Test]
     public function nextSequenceIdThrowsWhenSequenceReturnsNoRow(): void
     {
-        $this->feature->setTableGateway($this->createTableGatewayReturning('Oracle', 'not-an-array'));
+        $this->feature->setTargetGateway($this->createTableGatewayReturning('Oracle', 'not-an-array'));
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_NEXT_SEQUENCE_VALUE);
@@ -219,7 +219,7 @@ final class SequenceFeatureTest extends TestCase
     #[Test]
     public function nextSequenceIdThrowsWhenStatementProducesNoResult(): void
     {
-        $this->feature->setTableGateway($this->createTableGatewayReturning('Oracle', null));
+        $this->feature->setTargetGateway($this->createTableGatewayReturning('Oracle', null));
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_SEQUENCE_RESULT);
@@ -231,7 +231,7 @@ final class SequenceFeatureTest extends TestCase
     public function postInsertDoesNotSetLastInsertValueWhenSequenceValueIsNull(): void
     {
         $tableGateway = $this->createTableGatewayWithPlatform('PostgreSQL');
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
 
         $lastInsertValueProp = new ReflectionProperty(AbstractTableGateway::class, 'lastInsertValue');
         $lastInsertValueProp->setValue($tableGateway, 999);
@@ -248,7 +248,7 @@ final class SequenceFeatureTest extends TestCase
     public function postInsertSetsLastInsertValue(): void
     {
         $tableGateway = $this->createTableGatewayWithPlatform('PostgreSQL', 123);
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
 
         $insert = new Insert('table');
         $insert->columns(['name']);
@@ -267,7 +267,7 @@ final class SequenceFeatureTest extends TestCase
     public function preInsertGeneratesSequenceWhenPrimaryKeyNotInValues(): void
     {
         $tableGateway = $this->createTableGatewayWithPlatform('PostgreSQL', 99);
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
 
         $insert = new Insert('table');
         $insert->columns(['name']);
@@ -298,7 +298,7 @@ final class SequenceFeatureTest extends TestCase
             ->method('nextSequenceId')
             ->willReturn(null);
 
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         $insert = new Insert('table');
         $insert->columns(['name']);
@@ -333,7 +333,7 @@ final class SequenceFeatureTest extends TestCase
     public function preInsertWhenPrimaryKeyAlreadyInValues(): void
     {
         $tableGateway = $this->createTableGatewayWithPlatform('PostgreSQL');
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
 
         $insert = new Insert('table');
         $insert->columns(['id', 'name']);
@@ -351,7 +351,7 @@ final class SequenceFeatureTest extends TestCase
     public function preInsertWithPrimaryKeyColumnButNullValue(): void
     {
         $tableGateway = $this->createTableGatewayWithPlatform('PostgreSQL');
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
 
         $insert = new Insert('table');
         $insert->columns(['id', 'name']);

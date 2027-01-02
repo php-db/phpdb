@@ -64,7 +64,7 @@ class MetadataFeatureTest extends TestCase
             ->willReturn(new ViewObject('foo'));
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
         $feature->postInitialize();
 
         $sharedData = (new ReflectionProperty(MetadataFeature::class, 'sharedData'))->getValue($feature);
@@ -103,7 +103,7 @@ class MetadataFeatureTest extends TestCase
         $metadataMock->expects($this->any())->method('getConstraints')->willReturn([$constraintObject]);
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
         $feature->postInitialize();
 
         $r          = new ReflectionProperty(MetadataFeature::class, 'sharedData');
@@ -147,7 +147,7 @@ class MetadataFeatureTest extends TestCase
         $metadataMock->expects($this->any())->method('getConstraints')->willReturn([$constraintObject]);
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
         $feature->postInitialize();
 
         $r          = new ReflectionProperty(MetadataFeature::class, 'sharedData');
@@ -190,7 +190,7 @@ class MetadataFeatureTest extends TestCase
         $metadataMock->expects($this->any())->method('getConstraints')->willReturn([$unique, $primary]);
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
         $feature->postInitialize();
 
         $r          = new ReflectionProperty(MetadataFeature::class, 'sharedData');
@@ -226,7 +226,7 @@ class MetadataFeatureTest extends TestCase
         $metadataMock->expects($this->never())->method('getConstraints');
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
         $feature->postInitialize();
     }
 
@@ -254,7 +254,7 @@ class MetadataFeatureTest extends TestCase
         $metadataMock->expects($this->any())->method('getConstraints')->willReturn([]);
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY_IN_METADATA);
@@ -275,7 +275,7 @@ class MetadataFeatureTest extends TestCase
         $tableProperty->setValue($tableGatewayMock, [42]);
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(
@@ -318,7 +318,7 @@ class MetadataFeatureTest extends TestCase
         $metadataMock->expects($this->any())->method('getConstraints')->willReturn([$first, $later]);
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
         $feature->postInitialize();
 
         $sharedData = (new ReflectionProperty(MetadataFeature::class, 'sharedData'))->getValue($feature);
@@ -358,7 +358,7 @@ class MetadataFeatureTest extends TestCase
         $metadataMock->expects($this->any())->method('getConstraints')->willReturn([$constraintObject]);
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
         $feature->postInitialize();
 
         $r          = new ReflectionProperty(MetadataFeature::class, 'sharedData');
@@ -402,7 +402,7 @@ class MetadataFeatureTest extends TestCase
             ->willReturn([$constraintObject]);
 
         $feature = new MetadataFeature($metadataMock);
-        $feature->setTableGateway($tableGatewayMock);
+        $feature->setTargetGateway($tableGatewayMock);
         $feature->postInitialize();
 
         $r          = new ReflectionProperty(MetadataFeature::class, 'sharedData');

@@ -74,7 +74,7 @@ class RowGatewayFeatureTest extends TestCase
         $original     = $resultSet->getRowPrototype();
 
         $feature = new RowGatewayFeature(42);
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         $feature->postInitialize();
 
@@ -88,7 +88,7 @@ class RowGatewayFeatureTest extends TestCase
         $tableGateway = $this->createTableGatewayMock($resultSet);
 
         $feature = new RowGatewayFeature('id');
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(sprintf(
@@ -123,7 +123,7 @@ class RowGatewayFeatureTest extends TestCase
         $tableGateway = $this->createTableGatewayMock($resultSet, $featureSet);
 
         $feature = new RowGatewayFeature();
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY);
@@ -145,7 +145,7 @@ class RowGatewayFeatureTest extends TestCase
         $tableGateway = $this->createTableGatewayMock($resultSet, $featureSet);
 
         $feature = new RowGatewayFeature();
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY);
@@ -159,7 +159,7 @@ class RowGatewayFeatureTest extends TestCase
         $resultSet = $this->createInitialResultSet();
 
         $feature = new RowGatewayFeature();
-        $feature->setTableGateway($this->createTableGatewayMock(
+        $feature->setTargetGateway($this->createTableGatewayMock(
             $resultSet,
             $this->createMetadataFeatureSet(['primaryKey' => ['id', 42]]),
         ));
@@ -189,7 +189,7 @@ class RowGatewayFeatureTest extends TestCase
             ->willReturn($metadataFeature);
 
         $feature = new RowGatewayFeature();
-        $feature->setTableGateway($this->createTableGatewayMock($resultSet, $featureSet));
+        $feature->setTargetGateway($this->createTableGatewayMock($resultSet, $featureSet));
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::NON_ARRAY_METADATA);
@@ -218,7 +218,7 @@ class RowGatewayFeatureTest extends TestCase
             ->willReturn($metadataFeature);
 
         $feature = new RowGatewayFeature();
-        $feature->setTableGateway($this->createTableGatewayMock($resultSet, $featureSet));
+        $feature->setTargetGateway($this->createTableGatewayMock($resultSet, $featureSet));
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(
@@ -238,7 +238,7 @@ class RowGatewayFeatureTest extends TestCase
         $featureSetProperty->setValue($tableGateway, null);
 
         $feature = new RowGatewayFeature();
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(RuntimeException::MISSING_PRIMARY_KEY);
@@ -256,7 +256,7 @@ class RowGatewayFeatureTest extends TestCase
         $tableProperty->setValue($tableGateway, [42]);
 
         $feature = new RowGatewayFeature('id');
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         self::expectException(RuntimeException::class);
         self::expectExceptionMessage(
@@ -272,7 +272,7 @@ class RowGatewayFeatureTest extends TestCase
         $resultSet = $this->createInitialResultSet();
 
         $feature = new RowGatewayFeature();
-        $feature->setTableGateway($this->createTableGatewayMock(
+        $feature->setTargetGateway($this->createTableGatewayMock(
             $resultSet,
             $this->createMetadataFeatureSet(['primaryKey' => ['first' => 'one', 'second' => 'two']]),
         ));
@@ -312,7 +312,7 @@ class RowGatewayFeatureTest extends TestCase
         $tableGateway = $this->createTableGatewayMock($resultSet, $featureSet);
 
         $feature = new RowGatewayFeature();
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         $feature->postInitialize();
 
@@ -330,7 +330,7 @@ class RowGatewayFeatureTest extends TestCase
         $tableGateway = $this->createTableGatewayMock($resultSet);
 
         $feature = new RowGatewayFeature($rowGateway);
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         $feature->postInitialize();
 
@@ -344,7 +344,7 @@ class RowGatewayFeatureTest extends TestCase
         $tableGateway = $this->createTableGatewayMock($resultSet);
 
         $feature = new RowGatewayFeature('id');
-        $feature->setTableGateway($tableGateway);
+        $feature->setTargetGateway($tableGateway);
 
         $feature->postInitialize();
 

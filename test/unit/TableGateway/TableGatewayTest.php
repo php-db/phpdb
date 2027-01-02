@@ -22,8 +22,6 @@ use PhpDb\TableGateway\Exception\InvalidArgumentException;
 use PhpDb\TableGateway\Feature;
 use PhpDb\TableGateway\Feature\FeatureSet;
 use PhpDb\TableGateway\TableGateway;
-use PhpDbTest\TableGateway\Feature\TestAsset\TestTableGatewayFeature;
-use PhpDbTest\TableGateway\TestAsset\FeatureAddingTableGateway;
 use PhpDbTest\TestAsset\TemporaryResultSet;
 use PhpDbTest\TestAsset\TrustingSql92Platform;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,7 +33,7 @@ use ReflectionProperty;
 use TypeError;
 
 /**
- * @psalm-type AliasedTable = array{alias: string|TableIdentifier}
+ * @psalm-type AliasedTable = array{alias: TableIdentifier|string}
  */
 final class TableGatewayTest extends TestCase
 {
@@ -56,7 +54,7 @@ final class TableGatewayTest extends TestCase
         ];
     }
 
-    /** @return array<string, array{string|TableIdentifier|array<string, string|TableIdentifier>, string, list<mixed>}> */
+    /** @return array<string, array{TableIdentifier|array<string, TableIdentifier|string>|string, string, list<mixed>}> */
     public static function clonedGatewayOperationProvider(): array
     {
         $tables = [
@@ -82,7 +80,7 @@ final class TableGatewayTest extends TestCase
         return $cases;
     }
 
-    /** @return array<string, array{'delete'|'insert'|'update', list<array<string, int|string>>, string}> */
+    /** @return array<string, array{'delete'|'insert'|'update', list<array<string, string|int>>, string}> */
     public static function dataChangingCallOnAliasedTable(): array
     {
         return [
@@ -93,13 +91,13 @@ final class TableGatewayTest extends TestCase
     }
 
     /**
-     * @param string|TableIdentifier|array<string, string|TableIdentifier> $table
+     * @param TableIdentifier|array<string, TableIdentifier|string>|string $table
      * @param list<mixed>                                                  $arguments
      */
     #[Test]
     #[DataProvider('clonedGatewayOperationProvider')]
     public function clonedGatewayRunsOperationsOnItsTableLikeTheOriginal(
-        string|TableIdentifier|array $table,
+        TableIdentifier|array|string $table,
         string $method,
         array $arguments,
     ): void {
@@ -123,7 +121,7 @@ final class TableGatewayTest extends TestCase
 
         static::assertSame('foo', $table->getTable());
         static::assertSame($this->mockAdapter, $table->getAdapter());
-        static::assertInstanceOf(FeatureSet::class, $table->getFeatureSet());
+        static::assertNull($table->getFeatureSet());
         static::assertInstanceOf(ResultSet::class, $table->getResultSetPrototype());
         static::assertInstanceOf(Sql::class, $table->getSql());
 
@@ -217,7 +215,7 @@ final class TableGatewayTest extends TestCase
 
     /**
      * @param 'delete'|'insert'|'update' $method
-     * @param list<array<string, int|string>> $arguments
+     * @param list<array<string, string|int>> $arguments
      */
     #[Test]
     #[DataProvider('dataChangingCallOnAliasedTable')]
@@ -394,16 +392,6 @@ final class TableGatewayTest extends TestCase
             $tableValue,
             $state['table'],
         );
-    }
-
-    #[Test]
-    public function subclassCanAddAFeatureToItsFeatureSetAfterConstructingWithoutFeatures(): void
-    {
-        $feature = new TestTableGatewayFeature();
-
-        $gateway = new FeatureAddingTableGateway('foo', $this->mockAdapter, $feature);
-
-        static::assertSame($gateway, $feature->receivedTableGateway());
     }
 
     #[Test]

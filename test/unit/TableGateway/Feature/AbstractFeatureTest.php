@@ -42,14 +42,14 @@ class AbstractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function setTableGateway(): void
+    public function setTargetGateway(): void
     {
         /** @var AbstractTableGateway&MockObject $tableGateway */
         $tableGateway = $this->getMockBuilder(AbstractTableGateway::class)
             ->disableOriginalConstructor()
             ->getMock();
 
-        $this->feature->setTableGateway($tableGateway);
+        $this->feature->setTargetGateway($tableGateway);
 
         $reflection = new ReflectionProperty(AbstractFeature::class, 'tableGateway');
         $value      = $reflection->getValue($this->feature);
